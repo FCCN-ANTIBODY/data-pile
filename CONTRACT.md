@@ -88,6 +88,26 @@ The ratchet that encrypts blocks also governs disclosure. The manifest stores on
 - The owner never has to reveal `PILE_AGE_IDENTITY` — which would also expose all future
   deliveries — to prove the past. The ratchet gives forward-only disclosure.
 
+### Drop entries: names, padding, re-keying
+
+Three properties of a drop entry that a journal keeping its own text relies on (a journal is a pile
+with one drop source per piece; its chunks are small and its published disclosures name blocks):
+
+- **A block's name is whatever its entry says.** `block` and `key` are file names relative to `inbox/`;
+  every verifier reads them from the manifest. `drop-pack --name-by-hash` names a block
+  `<sha256 of its ciphertext>.enc` (key `<same>.kage`), so a squash or re-chain, which renumbers seqs,
+  never renames a block that something outside the pile published by name.
+- **`pad: Q` means pad/v1.** The sealed plaintext is a 4-byte big-endian true length, the artifact,
+  then zeros up to a multiple of `Q`. AES-CTR keeps lengths exactly; without the pad a withheld
+  short chunk would disclose its length to the byte. `pad` is inside the signed entries.
+  `bin/decrypt`, `feed-open.mjs openFeed`, and `openDisclosed` (one block, a disclosed key, no
+  identity) all unpad, so every reader gets the artifact that was sealed.
+- **Re-keying changes no entry.** `bin/rekey` opens every `.kage` with the current identity, checks
+  the key against its entry's `ratchet_pub`, wraps it again to the new recipient, and signs the head
+  again over the same digest. Blocks, hashes, commitments and every key ever disclosed are unchanged,
+  so published disclosures keep verifying. This is the owner-to-owner handoff of
+  `docs/transfer.md` §C, done in place.
+
 ## The feed protocol (pull, not push)
 
 Tell **never reaches into this repo** — the exact mirror of the outbound rule, where a pile places

@@ -57,6 +57,23 @@ async function blockDecrypt(subtle, kHex, cipherBytes) {
 const b64decode = (s) => typeof Buffer !== "undefined" ? new Uint8Array(Buffer.from(s, "base64"))
   : Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
+// ---- pad/v1 (bin/lib.sh dp_pad / dp_unpad) ---------------------------------------------------------
+// u32 big-endian true length || bytes || zeros to a multiple of Q. An entry carrying `pad` was sealed so.
+export function unpad(padded) {
+  const n = new DataView(padded.buffer, padded.byteOffset, padded.byteLength).getUint32(0);
+  if (n > padded.length - 4) throw new Error("pad/v1: length prefix exceeds the block");
+  for (let i = 4 + n; i < padded.length; i++) if (padded[i] !== 0) throw new Error("pad/v1: padding is not zeros");
+  return padded.subarray(4, 4 + n);
+}
+// Opening ONE drop block with a DISCLOSED key, as any reader of a published disclosure does (no identity):
+// the key must meet the entry's commitment before anything is decrypted, and a padded entry is unpadded.
+export async function openDisclosed(entry, kHex, cipherBytes, opts = {}) {
+  const subtle = subtleOf(opts);
+  if ("sha256:" + (await ratchetPub(subtle, kHex)) !== entry.ratchet_pub) throw new Error(`feed-open: disclosed key misses its commitment at seq ${entry.seq}`);
+  const raw = await blockDecrypt(subtle, kHex, cipherBytes);
+  return entry.pad ? unpad(raw) : raw;
+}
+
 // ---- bin/verify, in the room ---------------------------------------------------------------------
 // manifest: the parsed manifest.json. blocks: { name -> Uint8Array } (every file the entries name).
 // verifySignature: the injected seam (required unless allowUnsigned — fail closed, like the bash).
@@ -160,7 +177,8 @@ export async function openFeed({ manifest, blocks, seedAge = null, keyFiles = {}
     }
     const commit = "sha256:" + (await ratchetPub(subtle, k));
     if (commit !== e.ratchet_pub) throw new Error(`feed-open: key commitment mismatch at seq ${s}`);
-    const bytes = await blockDecrypt(subtle, k, blocks[e.block]);
+    const raw = await blockDecrypt(subtle, k, blocks[e.block]);
+    const bytes = e.pad ? unpad(raw) : raw;           // pad/v1: the entry says so, and the caller gets what was sealed
     records.push({ seq: s, block: e.block, bytes, text: dec.decode(bytes) });
   }
   return { records };

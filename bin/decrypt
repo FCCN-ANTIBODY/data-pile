@@ -65,11 +65,14 @@ decrypt_one() { # SEQ
   got="sha256:$(dp_ratchet_pub "$kk")"
   [ "$want" = "$got" ] || dp_die "key commitment mismatch at seq $s"
   block="$(jq -r ".entries[$s].block" "$manifest")"
+  # A padded entry (pad/v1) is unpadded here, so a caller always gets the artifact it sealed.
+  local padq; padq="$(jq -r ".entries[$s].pad // 0" "$manifest")"
+  emit() { if [ "$padq" != "0" ]; then dp_dec "$kk" "$inbox/$block" "-" | dp_unpad; else dp_dec "$kk" "$inbox/$block" "-"; fi; }
   if [ -n "$out" ]; then
-    mkdir -p "$out"; dest="$out/$s.txt"; dp_dec "$kk" "$inbox/$block" "$dest"
+    mkdir -p "$out"; dest="$out/$s.txt"; emit > "$dest"
     dp_log "decrypted seq $s -> $dest"
   else
-    dp_dec "$kk" "$inbox/$block" "-"
+    emit
   fi
 }
 

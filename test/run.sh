@@ -348,3 +348,7 @@ ok "site resolution, sealing into the site, and the standalone posture unchanged
 echo "[20] the disclosure ledger: what has gone out, and what must never"
 test/revealed.test.sh >/dev/null 2>&1 || { test/revealed.test.sh; fail "revealed suite failed"; }
 ok "records without keys, names what is new, refuses a withheld block"
+
+echo "[21] a journal's text in a drop feed: blocks named by hash, padded, and re-keyed in place"
+test/hash-pad-rekey.test.sh >/dev/null 2>&1 || { test/hash-pad-rekey.test.sh; fail "hash/pad/rekey suite failed"; }
+ok "drop-pack --name-by-hash --pad, unpadding in decrypt and feed-open, bin/rekey"
