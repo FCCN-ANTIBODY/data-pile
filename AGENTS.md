@@ -98,6 +98,9 @@ kept SEPARATE from the proof bundles because a bundle records a disclosure *by c
 while the ledger is an account of it that survives the bundle being pruned; holds no key material,
 so it is safe to commit. `bin/prove --seqs` consults it: names what is newly going out, and
 REFUSES where a block was deliberately withheld),
+`bin/rekey` (move a drop feed to a new key pair in place: every `.kage` re-wrapped after a commitment
+check, the head re-signed over the same digest, no block touched), `drop-pack --name-by-hash --pad Q`
+(blocks named by their own hash; pad/v1 length padding, unpadded by every reader),
 `bin/report` (documented stub — aggregation is deliberately undecided, owner's to define),
 `keys/custody.yml` + `bin/check-custody`.
 

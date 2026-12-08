@@ -29,6 +29,24 @@ dp_dec() { # KHEX IN OUT  (OUT="-" for stdout)
   fi
 }
 
+# Length padding (pad/v1), for blocks small enough that their exact size would say something: a
+# 4-byte big-endian true length, the bytes, then zeros up to a multiple of Q. AES-CTR keeps lengths
+# exactly, so without this a withheld one-line chunk discloses its length to the byte. An entry that
+# was padded carries `pad: Q`, and whoever decrypts it unpads.
+dp_pad() { # Q IN OUT
+  local q="$1" n total z
+  n="$(wc -c < "$2" | tr -d ' ')"
+  total=$(( ((4 + n + q - 1) / q) * q )); z=$(( total - 4 - n ))
+  { printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $(( (n>>24)&255 )) $(( (n>>16)&255 )) $(( (n>>8)&255 )) $(( n&255 )))"
+    cat "$2"; head -c "$z" /dev/zero; } > "$3"
+}
+dp_unpad() { # stdin -> stdout
+  local tmp n; tmp="$(mktemp)"; cat > "$tmp"
+  n=$(( 16#$(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n') ))
+  [ "$n" -le "$(( $(wc -c < "$tmp") - 4 ))" ] || { rm -f "$tmp"; dp_die "pad/v1: length prefix exceeds the block"; }
+  head -c "$(( 4 + n ))" "$tmp" | tail -c +5; rm -f "$tmp"   # head of a FILE: no early close, no SIGPIPE under pipefail
+}
+
 # Canonical serialization of the manifest entries array -> the digest the head signs.
 dp_entries_digest() { # MANIFEST_FILE
   jq -cS '.entries' "$1" | tr -d '\n' | sha256sum | cut -d' ' -f1

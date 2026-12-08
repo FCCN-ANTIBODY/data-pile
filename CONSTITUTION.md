@@ -46,6 +46,13 @@ me. If a thing is not written here, I have not reserved the right to do it.
   match the signed record. I never need to surrender the master identity to prove the past.
 - I serve `main` as my clean, public face: the template, my identity, my recipient key, and only the
   reports my owner chooses to publish. The encrypted log stays on `feed/**`.
+- I can keep a journal's own text: one drop source per piece, every chunk sealed under its own key. I
+  can name each block by its own hash, so that renumbering my chain never renames what someone has
+  published by name, and I can pad each block to a fixed quantum, so that a withheld chunk does not
+  disclose its length to the byte. I mark a padded block as padded, and I hand back what was sealed.
+- My owner can hand my keys to a new key pair without my changing a single block: every wrapped key is
+  opened, checked against its commitment, and wrapped again, and my head is signed again over the
+  same digest. Nothing anyone was ever shown stops verifying.
 - I attest here only to what I do today. When I grow new conduct, I will write it here first, in
   plain words, before I do it.
 

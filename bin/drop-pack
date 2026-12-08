@@ -10,13 +10,20 @@
 # transit envelope rides as-is. The envelope discipline (encrypt-to-recipient + commitment +
 # signed chain) is what's enforced — a new channel is a source, not a relaxed verifier.
 #
-#   bin/drop-pack --dir DIR (--recipient age1… | reads DIR/keys/pile.age.pub) [--sign KEY] FILE...
+#   bin/drop-pack --dir DIR (--recipient age1… | reads DIR/keys/pile.age.pub) [--sign KEY]
+#                 [--name-by-hash] [--pad Q] FILE...
 #
 #   --dir        directory holding (or receiving) inbox/ — a pile checkout or a feed staging tree
 #   --recipient  the pile's age recipient; defaults to DIR/keys/pile.age.pub, then repo keys/
 #   --sign KEY   ssh private key; signs the manifest head under namespace `data-pile-drop`
 #                (distinct from `data-pile`, so a drop head can never replay as a Tell feed).
 #                Omitted => head.sig=null (dev only; bin/verify then needs DP_ALLOW_UNSIGNED=1).
+#   --name-by-hash  name each block <sha256 of its ciphertext>.enc (and its key <same>.kage) instead of
+#                <seq>.enc. A squash or re-chain renumbers seqs; it never renames a hash, so anything that
+#                published a block by name (a journal's core.json) stays valid. Verifiers take names from
+#                the manifest either way.
+#   --pad Q      pad each artifact to a multiple of Q bytes before sealing (pad/v1, see lib.sh dp_pad), and
+#                record `pad: Q` on its entry. For small blocks whose exact length would say something.
 #
 # Appending: if DIR/inbox/manifest.json already exists (source "drop"), new blocks chain onto
 # its head (prev_hash continuity) and the head is re-signed over the whole entries array.
@@ -26,18 +33,21 @@ here="$(cd "$(dirname "$0")" && pwd)"
 engine="$(cd "$here/.." && pwd)"
 repo="$(dp_site "$engine")"
 
-dir=""; recipient=""; signkey=""
+dir=""; recipient=""; signkey=""; byhash=0; pad=0
 files=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) dir="$2"; shift 2;;
     --recipient) recipient="$2"; shift 2;;
     --sign) signkey="$2"; shift 2;;
+    --name-by-hash) byhash=1; shift;;
+    --pad) pad="$2"; shift 2;;
     -*) dp_die "drop-pack: unknown arg: $1";;
     *) files+=("$1"); shift;;
   esac
 done
 [ -n "$dir" ] || dp_die "drop-pack: --dir is required"
+case "$pad" in ''|*[!0-9]*) dp_die "drop-pack: --pad takes a whole number of bytes";; esac
 [ "${#files[@]}" -gt 0 ] || dp_die "drop-pack: no artifact files given"
 for f in "${files[@]}"; do [ -f "$f" ] || dp_die "drop-pack: no such file: $f"; done
 
@@ -65,23 +75,31 @@ if [ -f "$manifest" ]; then
   if [ "$next" -gt 0 ]; then prev="\"$(jq -r ".entries[$((next-1))].this_hash" "$manifest")\""; fi
 fi
 
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 for f in "${files[@]}"; do
   seqp="$(printf '%06d' "$next")"
   kb="$(openssl rand -hex 32)"                     # the per-block key: random, never derived
-  dp_enc "$kb" "$f" "$inbox/$seqp.enc"
-  printf '%s' "$kb" | age -r "$recipient" -o "$inbox/$seqp.kage"
-  this="sha256:$(dp_sha256_file "$inbox/$seqp.enc")"
+  src="$f"
+  if [ "$pad" -gt 0 ]; then dp_pad "$pad" "$f" "$work/padded"; src="$work/padded"; fi
+  dp_enc "$kb" "$src" "$work/block.enc"
+  h="$(dp_sha256_file "$work/block.enc")"
+  name="$seqp"; [ "$byhash" = 1 ] && name="$h"
+  mv "$work/block.enc" "$inbox/$name.enc"
+  printf '%s' "$kb" | age -r "$recipient" -o "$inbox/$name.kage"
+  this="sha256:$h"
   rpub="sha256:$(dp_ratchet_pub "$kb")"            # same commitment shape; commits to THIS block only
   entries="$(printf '%s' "$entries" | jq \
     --argjson seq "$next" --arg ca "$(date -u +%FT%TZ)" \
-    --arg block "$seqp.enc" --arg key "$seqp.kage" --arg th "$this" --argjson ph "$prev" --arg rp "$rpub" \
-    '. + [{seq:$seq, created_at:$ca, source:"drop", block:$block, key:$key, this_hash:$th, prev_hash:$ph, ratchet_pub:$rp}]')"
+    --arg block "$name.enc" --arg key "$name.kage" --arg th "$this" --argjson ph "$prev" --arg rp "$rpub" \
+    --argjson pad "$pad" \
+    '. + [{seq:$seq, created_at:$ca, source:"drop", block:$block, key:$key, this_hash:$th, prev_hash:$ph, ratchet_pub:$rp}
+          + (if $pad > 0 then {pad:$pad} else {} end)]')"
   prev="\"$this\""
   next=$((next+1))
 done
 
 # Head: digest over canonical entries; signed under the DROP namespace, never data-pile's.
-tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+tmp="$work"
 printf '%s' "$entries" | jq -cS '.' > "$tmp/entries"
 digest="$(tr -d '\n' < "$tmp/entries" | sha256sum | cut -d' ' -f1)"
 sig="null"

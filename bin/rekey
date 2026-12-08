@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Re-key a drop feed: move it from one owner key pair to another without touching a single block.
+#
+#   bin/rekey --dir DIR --recipient age1… [--sign KEY] [--source drop]
+#     identity of the CURRENT owner from $PILE_AGE_IDENTITY (key text) or $DP_IDENTITY_FILE (path)
+#
+# What changes: every inbox/<…>.kage is unwrapped with the current identity and wrapped again to the new
+# recipient, and the manifest head is signed again with KEY (namespace data-pile-drop). What does not:
+# the entries only NAME their .kage files, so the entries, the digest over them, every block, every
+# this_hash, every commitment and every key ever disclosed stay byte for byte as they were. A published
+# disclosure keeps verifying. This is the owner-to-owner handoff of docs/transfer.md §C, done in place.
+#
+# Each Kb is checked against its entry's commitment before it is re-wrapped: a key file that does not
+# open to the committed key is refused, not carried forward.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+. "$here/lib.sh"
+
+dir="."; recipient=""; signkey=""; source="drop"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) dir="$2"; shift 2;;
+    --recipient) recipient="$2"; shift 2;;
+    --sign) signkey="$2"; shift 2;;
+    --source) source="$2"; shift 2;;
+    *) dp_die "rekey: unknown arg: $1";;
+  esac
+done
+inbox="$dir/inbox"; manifest="$inbox/manifest.json"
+[ -f "$manifest" ] || dp_die "rekey: no manifest at $manifest"
+[ "$(jq -r '.source // empty' "$manifest")" = "drop" ] || dp_die "rekey: only a drop feed has per-block keys to re-wrap"
+printf '%s' "$recipient" | grep -Eq '^age1[ac-hj-np-z02-9]{58}$' || dp_die "rekey: --recipient is not an age recipient (age1…)"
+command -v age >/dev/null 2>&1 || dp_die "rekey: needs age"
+
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+if [ -n "${DP_IDENTITY_FILE:-}" ]; then idfile="$DP_IDENTITY_FILE"
+elif [ -n "${PILE_AGE_IDENTITY:-}" ]; then idfile="$work/id"; printf '%s\n' "$PILE_AGE_IDENTITY" > "$idfile"
+else dp_die "rekey: no current identity (set PILE_AGE_IDENTITY or DP_IDENTITY_FILE)"; fi
+
+n="$(jq '.entries | length' "$manifest")"; i=0
+while [ "$i" -lt "$n" ]; do
+  kf="$(jq -r ".entries[$i].key // empty" "$manifest")"
+  [ -n "$kf" ] || dp_die "rekey: entry $i names no key file"
+  kb="$(age -d -i "$idfile" "$inbox/$kf")" || dp_die "rekey: could not unwrap $kf (wrong identity?)"
+  [ "sha256:$(dp_ratchet_pub "$kb")" = "$(jq -r ".entries[$i].ratchet_pub" "$manifest")" ] \
+    || dp_die "rekey: $kf does not open to the key committed at seq $i"
+  printf '%s' "$kb" | age -r "$recipient" -o "$work/k" && mv "$work/k" "$inbox/$kf"
+  i=$((i+1))
+done
+
+digest="$(dp_entries_digest "$manifest")"
+[ "$digest" = "$(jq -r '.head.digest' "$manifest")" ] || dp_die "rekey: manifest digest does not match its entries; refusing to sign it"
+sig="null"
+if [ -n "$signkey" ]; then
+  command -v ssh-keygen >/dev/null 2>&1 || dp_die "rekey: --sign needs ssh-keygen"
+  printf '%s' "$digest" | ssh-keygen -Y sign -n data-pile-drop -f "$signkey" 2>/dev/null > "$work/sig" || dp_die "rekey: signing failed"
+  sig="$(base64 -w0 < "$work/sig" | jq -R '.')"
+fi
+jq --argjson sig "$sig" '.head.sig = $sig' "$manifest" > "$work/m" && mv "$work/m" "$manifest"
+dp_log "rekeyed $n key(s) in $inbox to $recipient; head $( [ "$sig" = null ] && echo 'left unsigned' || echo 're-signed'), digest $digest unchanged"
