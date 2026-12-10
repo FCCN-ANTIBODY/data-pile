@@ -96,7 +96,9 @@ with one drop source per piece; its chunks are small and its published disclosur
 - **A block's name is whatever its entry says.** `block` and `key` are file names relative to `inbox/`;
   every verifier reads them from the manifest. `drop-pack --name-by-hash` names a block
   `<sha256 of its ciphertext>.enc` (key `<same>.kage`), so a squash or re-chain, which renumbers seqs,
-  never renames a block that something outside the pile published by name.
+  never renames a block that something outside the pile published by name. A pile never needs a
+  squash, though: everything filed by seq (proof bundles, the ledger, an earlier holder's head) breaks
+  under one, and appending a base does the same job ([`docs/tail.md`](docs/tail.md)).
 - **`pad: Q` means pad/v1.** The sealed plaintext is a 4-byte big-endian true length, the artifact,
   then zeros up to a multiple of `Q`. AES-CTR keeps lengths exactly; without the pad a withheld
   short chunk would disclose its length to the byte. `pad` is inside the signed entries.
@@ -305,6 +307,10 @@ A partial run MUST NOT be reportable as a full one. `bin/verify --partial` print
 `verifyFeed` returns `complete`, `held` and `notHeld`. Holding every block under `--partial` reports
 the full result, so the flag can be passed unconditionally by a caller that does not know yet.
 
+A reader who held the pile before checks that it only grew: `bin/verify --extends OLD`, OLD being the
+`manifest.json` it held, passes only when this chain's first entries are OLD's under OLD's own signed
+digest. A chain cut or re-chained since is refused by name.
+
 ## Producer-side checklist (lives in the pile repo)
 
 1. **Verify** every delivery (`bin/verify`) — chain continuity, signature against the registered
@@ -325,4 +331,6 @@ the full result, so the flag can be passed unconditionally by a caller that does
 
    Both write a bundle any key-less party checks with `bin/prove --check`. `--seqs` states what it
    disclosed (`DISCLOSES 4 of 8 block(s): seq 0,3-5`) because a disclosure that under-reports its
-   own size is the one mistake here that cannot be taken back.
+   own size is the one mistake here that cannot be taken back. On a drop feed both consult the
+   disclosure ledger first, refuse a withheld block, and record what went out. A pile holding a
+   repository reveals the tail from its newest base this way ([`docs/tail.md`](docs/tail.md)).

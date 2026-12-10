@@ -90,17 +90,18 @@ port fills on-device), `bin/pile-poll` (reserve a poll's SHOWN anchor on the tan
 `qr:null` until signing, `governed_by` the Tell; **`.mjs` leads**, bash mirrors byte-for-byte — see
 `CONTRACT.md` "The poll anchor"), `bin/ingest` + `bin/verify` (pull + verify a signed feed; `--partial` verifies the smaller claim
 for a reader holding only some blocks, and reports a distinct sentinel so it can never pass as a
-full verification), `bin/prove` (commit-and-reveal — a
+full verification; `--extends OLD` checks the chain only grew from a manifest held earlier), `bin/prove` (commit-and-reveal — a
 key-less party verifies against the signed manifest; this *is* the public-husk backing; `--from` for
 a forward-only tail, `--seqs` for an arbitrary interior set on drop feeds),
 `bin/revealed` (the disclosure ledger — what this pile has ever let out and what it must never,
 kept SEPARATE from the proof bundles because a bundle records a disclosure *by carrying the keys*
 while the ledger is an account of it that survives the bundle being pruned; holds no key material,
-so it is safe to commit. `bin/prove --seqs` consults it: names what is newly going out, and
-REFUSES where a block was deliberately withheld),
+so it is safe to commit. `bin/prove` consults it on a drop feed, `--seqs` and `--from` alike: names
+what is newly going out, and REFUSES where a block was deliberately withheld),
 `bin/rekey` (move a drop feed to a new key pair in place: every `.kage` re-wrapped after a commitment
 check, the head re-signed over the same digest, no block touched), `drop-pack --name-by-hash --pad Q`
 (blocks named by their own hash; pad/v1 length padding, unpadded by every reader),
+`docs/tail.md` (a pile holding a repository: append a base, reveal the tail from it, never squash),
 `bin/report` (documented stub — aggregation is deliberately undecided, owner's to define),
 `keys/custody.yml` + `bin/check-custody`.
 

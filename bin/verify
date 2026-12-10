@@ -17,6 +17,9 @@
 #               per block actually held  -> "these bytes are the block committed at seq K"
 #             Prints `verified-partial H/N`, never `verified`, so a caller can never mistake
 #             one for the other. Holding every block under --partial reports the full result.
+#   --extends OLD  A reader who held this pile before: OLD is the manifest.json they held. Passes only
+#             if this chain GREW from it — its first entries are exactly OLD's, under OLD's own
+#             signed digest — so a pile that was squashed or re-chained since is refused by name.
 #
 # Trust env (be explicit, fail closed):
 #   DP_ALLOW_UNSIGNED=1   skip the signature check (only when ssh-keygen or the signers
@@ -27,13 +30,14 @@ here="$(cd "$(dirname "$0")" && pwd)"
 engine="$(cd "$here/.." && pwd)"
 repo="$(dp_site "$engine")"
 
-dir="."; source="tell"; signers=""; partial=0
+dir="."; source="tell"; signers=""; partial=0; extends=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) dir="$2"; shift 2;;
     --source) source="$2"; shift 2;;
     --signers) signers="$2"; shift 2;;
     --partial) partial=1; shift;;
+    --extends) extends="$2"; shift 2;;
     *) dp_die "unknown arg: $1";;
   esac
 done
@@ -116,6 +120,18 @@ while [ "$i" -lt "$n" ]; do
   prev="$this"
   i=$((i+1))
 done
+
+# --- growth: the chain a reader held earlier is a prefix of this one ---
+if [ -n "$extends" ]; then
+  [ -f "$extends" ] || dp_die "no earlier manifest at $extends"
+  was="$(jq -r '.head.digest // empty' "$extends")"
+  [ "$(dp_entries_digest "$extends")" = "$was" ] || dp_die "the earlier manifest does not match its own head digest"
+  k="$(jq '.entries | length' "$extends")"
+  [ "$k" -le "$n" ] || dp_die "this chain does NOT extend the head held earlier ($was): it has $n entries where $k were held, so it was cut (a squash or a reset), not grown"
+  [ "$(jq -cS ".entries[0:$k]" "$manifest" | tr -d '\n' | sha256sum | cut -d' ' -f1)" = "$was" ] \
+    || dp_die "this chain does NOT extend the head held earlier ($was): its first $k entries were rewritten (a squash or re-chain)"
+  dp_log "OK: extends the head held earlier (${was:0:12}…, $k entries) by $((n-k)) entr$([ $((n-k)) = 1 ] && echo y || echo ies)"
+fi
 
 # Report the smaller claim as the smaller claim. Never print the full sentinel for a partial run.
 if [ "$partial" = "1" ] && [ "$held" -lt "$n" ]; then

@@ -352,3 +352,7 @@ ok "records without keys, names what is new, refuses a withheld block"
 echo "[21] a journal's text in a drop feed: blocks named by hash, padded, and re-keyed in place"
 test/hash-pad-rekey.test.sh >/dev/null 2>&1 || { test/hash-pad-rekey.test.sh; fail "hash/pad/rekey suite failed"; }
 ok "drop-pack --name-by-hash --pad, unpadding in decrypt and feed-open, bin/rekey"
+
+echo "[22] a repository in a pile: append the base, reveal the tail, never squash"
+test/tail.test.sh >/dev/null 2>&1 || { test/tail.test.sh; fail "tail suite failed"; }
+ok "a tail from the newest base rebuilds the repository exactly; a squash breaks every seq-keyed thing"

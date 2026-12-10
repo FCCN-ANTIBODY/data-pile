@@ -105,6 +105,34 @@ elif [ -n "${PILE_AGE_IDENTITY:-}" ]; then idfile="$(mktemp)"; trap 'rm -f "$idf
   printf '%s\n' "$PILE_AGE_IDENTITY" > "$idfile"
 else dp_die "no identity (set PILE_AGE_IDENTITY or DP_IDENTITY_FILE)"; fi
 
+# THE LEDGER, consulted before anything is written. Publishing a key is irreversible, so the only
+# useful moment for a warning is now — after the disclosure exists there is nothing to say. Both
+# drop-feed shapes go through it: an interior set (--seqs) and a tail (--from), because a tail
+# revealed without a record would let `bin/revealed --never` vouch for blocks that are out.
+consult_ledger() { # SEQS
+  local ledger="$dir/reports/revealed.json" forbidden clash ever fresh
+  [ -f "$ledger" ] || return 0
+  forbidden="$(jq -r '.withheld[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u)"
+  clash="$(dp_set_and "$1" "$forbidden")"
+  if [ -n "${clash// /}" ]; then
+    # A REFUSAL, not a warning. This is the editor's "take the face off before it goes
+    # anywhere" — the one case where the tool should not be talked round by a hurried operator.
+    dp_die "seq$(dp_ranges "$clash") is marked WITHHELD in reports/revealed.json and this would disclose it permanently. Clear the mark deliberately if that is really the intent."
+  fi
+  ever="$(jq -r '.events[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u)"
+  fresh="$(dp_set_minus "$1" "$ever")"
+  if [ -n "${fresh// /}" ]; then
+    dp_log "NEW: seq$(dp_ranges "$fresh") has never been disclosed before — publishing this cannot be undone"
+  else
+    dp_log "nothing new: every block named here has been disclosed before"
+  fi
+}
+# Record it WITHOUT the keys, so the pile still knows what went out if the bundle is pruned.
+record_ledger() { # SEQS BUNDLE DEFAULT_REASON
+  "$here/revealed" --dir "$dir" --source "$source" --record "$(dp_ranges "$(printf '%s ' $1)")" \
+    --reason "${DP_REASON:-$3}" --bundle "$2" 2>/dev/null || true
+}
+
 # --seqs: an arbitrary disclosed set. Drop feeds only, and refused loudly anywhere else.
 if [ -n "$seqspec" ]; then
   keysjson="{}"
@@ -114,25 +142,7 @@ if [ -n "$seqspec" ]; then
     keysjson="$(jq -c --arg s "$s" --arg k "$kb" '. + {($s): $k}' <<<"$keysjson")"
   done
 
-  # THE LEDGER, consulted before anything is written. Publishing a key is irreversible, so the
-  # only useful moment for a warning is now — after the disclosure exists there is nothing to say.
-  ledger="$dir/reports/revealed.json"
-  if [ -f "$ledger" ]; then
-    forbidden="$(jq -r '.withheld[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u)"
-    clash="$(dp_set_and "$seqs" "$forbidden")"
-    if [ -n "${clash// /}" ]; then
-      # A REFUSAL, not a warning. This is the editor's "take the face off before it goes
-      # anywhere" — the one case where the tool should not be talked round by a hurried operator.
-      dp_die "seq$(dp_ranges "$clash") is marked WITHHELD in reports/revealed.json and this would disclose it permanently. Clear the mark deliberately if that is really the intent."
-    fi
-    ever="$(jq -r '.events[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u)"
-    fresh="$(dp_set_minus "$seqs" "$ever")"
-    if [ -n "${fresh// /}" ]; then
-      dp_log "NEW: seq$(dp_ranges "$fresh") has never been disclosed before — publishing this cannot be undone"
-    else
-      dp_log "nothing new: every block named here has been disclosed before"
-    fi
-  fi
+  consult_ledger "$seqs"
 
   mkdir -p "$dir/reports"
   bundle="${out:-$dir/reports/proof-$source-seqs-$(printf '%s' "$seqspec" | tr ',' '+').json}"
@@ -144,9 +154,7 @@ if [ -n "$seqspec" ]; then
   held="$(printf '%s' "$seqs" | tr '\n' ' ')"
   dp_log "wrote $bundle"
   dp_log "DISCLOSES $(printf '%s' "$seqs" | grep -c .) of $total block(s): seq$(dp_ranges "$held") — every other block stays sealed"
-  # Record it WITHOUT the keys, so the pile still knows what went out if the bundle is pruned.
-  "$here/revealed" --dir "$dir" --source "$source" --record "$(dp_ranges "$held")" \
-    --reason "${DP_REASON:-disclosed via bin/prove --seqs $seqspec}" --bundle "$bundle" 2>/dev/null || true
+  record_ledger "$held" "$bundle" "disclosed via bin/prove --seqs $seqspec"
   echo "$bundle"
   exit 0
 fi
@@ -154,15 +162,17 @@ fi
 # Drop feed (entries carry `key` files): reveal each block's own Kb for seq>=from.
 if [ "$(jq --argjson f "$from" '.entries[$f].key // empty | length > 0' "$manifest")" = "true" ]; then
   n="$(jq '.entries | length' "$manifest")"
-  keysjson="{}"
+  keysjson="{}"; tail=""
   s="$from"
   while [ "$s" -lt "$n" ]; do
     kf="$(jq -r ".entries[$s].key // empty" "$manifest")"
     [ -n "$kf" ] || dp_die "mixed feed: entry $s has no key file"
     kb="$(age -d -i "$idfile" "$inbox/$kf")" || dp_die "could not unwrap $kf (wrong identity?)"
     keysjson="$(jq -c --arg s "$s" --arg k "$kb" '. + {($s): $k}' <<<"$keysjson")"
+    tail="$tail $s"
     s=$((s+1))
   done
+  consult_ledger "$tail"
   mkdir -p "$dir/reports"
   bundle="$dir/reports/proof-$source-from-$from.json"
   jq -n --arg src "$source" --argjson from "$from" --argjson keys "$keysjson" \
@@ -171,6 +181,7 @@ if [ "$(jq --argjson f "$from" '.entries[$f].key // empty | length > 0' "$manife
       note:"Publish this to prove the named drop blocks. Anyone: bin/prove --check this-file. Blocks are independent; unnamed blocks stay sealed." }' \
     > "$bundle"
   dp_log "wrote $bundle (publishing it discloses blocks $from.. ; each key opens ONLY its own block)"
+  record_ledger "$tail" "$bundle" "disclosed via bin/prove --from $from"
   echo "$bundle"
   exit 0
 fi
