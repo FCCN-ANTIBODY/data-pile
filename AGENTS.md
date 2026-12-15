@@ -82,6 +82,10 @@ workflow, the offline origin does.
   the master identity.
 - **Privacy is the floor.** If a change weakens "leaks nothing until the owner decides," it is
   wrong.
+- **Published is the point, not the risk.** A pile's public face is a dated, signed claim of what its
+  owner sealed, and each key it discloses stays disclosed. Don't treat a served `pile.yml`, manifest or
+  `core.json` as a leak to hide. [`docs/public-face.md`](docs/public-face.md) has the why and the commands
+  for each party.
 
 ## Built here — reuse, don't rebuild
 
