@@ -48,9 +48,11 @@ What the tools carry today:
 - **data-pile:** it pins every added signer by hand (`keys/*.signers`), takes any `--recipient`
   (`bin/pile-new`), and records only a `provisioner:` stamp.
 
-Not mapped yet: how a pile learns that a key was authorized by a member of its team. That covers which
-registry or team record it reads, what an added key may do (send, read, disclose), and how a key leaves.
-It is recorded here first, before any code (AGENTS.md, invariant 6).
+Not mapped yet, and not data-pile's to map: how a member's approval of a new key is recorded and checked, what
+an approved key may do, and how a key leaves. Those are the `you` engine's primitives. They are needed with
+or without a pile, and a pile attaches to the same authority that makes those moves rather than keeping a
+key list of its own. What a pile will read from it is recorded here first, before any code (AGENTS.md,
+invariant 6).
 
 ## Use it
 
