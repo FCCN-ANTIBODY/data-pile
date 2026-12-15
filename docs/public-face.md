@@ -42,7 +42,7 @@ Today the tools only partly carry this:
   has a `provisioner:` stamp but no slot for a recipient or signer attestation. `bin/verify` checks the
   signer against `keys/*.signers`, and nothing there ties that key to a gesture.
 - So a pile made today proves which keys sealed it and when, not whose gesture formed those keys. Closing
-  that is recorded here first, before any code, as the constitution asks.
+  that is recorded here first, before any code (AGENTS.md, invariant 6).
 
 ## Use it
 
