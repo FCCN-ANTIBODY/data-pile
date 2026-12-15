@@ -22,27 +22,35 @@ from the first push.
 
 ## Whose keys
 
-The claim is worth as much as the binding behind its keys. A pile should have someone authorized to it: its
-age recipient and its signer formed by its owner's own gesture, not just any key that was loaded.
+The claim is worth as much as the binding behind its keys. Each key should be formed by a person's own
+gesture, not be just any key that was loaded, and someone should have authorized it.
 
-- **The root is private and offline.** The owner's offline-origin identity (anecdote.channel's offline
-  system) is solicited by itself, on its own device, and trusted because there is one of it and it can be
-  proven again whenever asked. That is self-signed trust, the inverse of a cloud account vouching for you.
-  A pile's keys should come down from it, one per purpose.
-- **The canon `you` site is a public proof, not the root.** A `you.<apex>` keeper (anecdote.channel
-  decision D12; the you.anecdote.channel engine, first instance `you.discoverywritten.com`) shows that its
-  passkey can be used when asked. It replaces little, and it never outranks the private origin.
+- **A pile gains keys over its life.** Adding them is part of the lifecycle, not an exception: a sender
+  pinned on `keys/drop.signers`, an inbox key made for someone else, a person who brings their own key to a
+  Tell instead of having it managed for them, a pile handed to a new holder (`bin/rekey`).
+- **A team authorizes its own members.** The owner is not a master key that has to be present for everything
+  downstream, and nothing manages keys over people's heads the way a cloud admin key does. A member who was
+  authorized can authorize the next, in the shape of the `you` engine's staff registry and team invites.
+- **Each person's root is private and offline.** It is their offline-origin identity (anecdote.channel's
+  offline system), solicited by itself on its own device and trusted because there is one of it and it can
+  be proven again whenever asked. That is self-signed trust, the inverse of an account a cloud vouches for.
+- **The canon `you` site is a public proof, not the root.** A `you.<apex>` keeper (anecdote.channel D12;
+  first instance `you.discoverywritten.com`) shows that a passkey can be used when asked. It replaces little,
+  and it never outranks the private origin.
 
-Today the tools only partly carry this:
+What the tools carry today:
 
-- anecdote's `composer/age-mint.mjs` mints a recipient on the device and can gesture-attest it
-  (`attestRecipient`, schema `anecdote.age-recipient/v1`). The you engine's `bottle/you-key.mjs` derives an
-  age identity from the passkey's `prf`, salted by purpose.
-- data-pile takes any `--recipient` (`bin/pile-new`) and keeps no attestation of who formed it. `pile.yml`
-  has a `provisioner:` stamp but no slot for a recipient or signer attestation. `bin/verify` checks the
-  signer against `keys/*.signers`, and nothing there ties that key to a gesture.
-- So a pile made today proves which keys sealed it and when, not whose gesture formed those keys. Closing
-  that is recorded here first, before any code (AGENTS.md, invariant 6).
+- **anecdote:** `composer/age-mint.mjs` mints a recipient on the device and can gesture-attest it
+  (`attestRecipient`, `anecdote.age-recipient/v1`).
+- **The `you` engine:** `bottle/you-key.mjs` derives age identities from the passkey's `prf`, salted by
+  purpose. `staff/` keeps a public registry of registrations, each signed by its own passkey and
+  re-verifiable by anyone. `team/` adds members by presence, through a one-time invite.
+- **data-pile:** it pins every added signer by hand (`keys/*.signers`), takes any `--recipient`
+  (`bin/pile-new`), and records only a `provisioner:` stamp.
+
+Not mapped yet: how a pile learns that a key was authorized by a member of its team. That covers which
+registry or team record it reads, what an added key may do (send, read, disclose), and how a key leaves.
+It is recorded here first, before any code (AGENTS.md, invariant 6).
 
 ## Use it
 
