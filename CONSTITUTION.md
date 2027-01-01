@@ -32,7 +32,7 @@ me. If a thing is not written here, I have not reserved the right to do it.
   publishes nothing; only on joining an Atlas does it deliver membership-tagged summaries the Atlas pools
   and suppresses. My role is to **back** those figures as second-order raw proof — committed in the
   Tell-signed manifests I hold, substantiated on demand (whole-checkpoint or single-record) by
-  `bin/prove`. See [`docs/lifecycle.md`](docs/lifecycle.md).)*
+  `bin/prove`. See [`docs/lifecycle.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/lifecycle.md).)*
 - I may **post a need** — a request-for-pile — when a question has no pile to catch it
   (`needs/<id>.json`). An Atlas carries it on its public "what's hanging" list and matches it; I
   **pull** any match (`bin/need-matches`) — Atlas never writes to me. A match is an **invitation**: I

@@ -15,12 +15,11 @@ can read what it holds — until the owner chooses to prove it, publicly and ver
    repo's own executable truth is `test/run.sh` (+ `test/make-fixtures.sh`) and the `bin/` tools.
 2. **Open issues are urgent** — a live problem with the current implementation, ahead of the
    deferred backlog. Roadmapping does *not* live in issues; it lives in the documents
-   (`ROADMAP.md`, civic-node `VISION.md`), and design writing is moving back into repo files, off
-   the public issue surface.
+   (`ROADMAP.md` in `notes/`, civic-node `VISION.md`), off the public issue surface.
 3. **The deferred half lives in one place** — civic-node
    [`OPEN-QUESTIONS.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md).
    Record a deferral there rather than threading a caveat through the law or the spec. The drop
-   channel and whole-pile transfer are specified (not built) in `docs/transfer.md` (§G there).
+   channel and whole-pile transfer are specified (not built) in `notes/data-pile/study/transfer.md` (§G there).
 4. **The law, then the wire.** `CONSTITUTION.md` binds; `CONTRACT.md` covers the interface with
    Tell (and the provisioner attestation).
 
@@ -84,7 +83,7 @@ workflow, the offline origin does.
   wrong.
 - **Published is the point, not the risk.** A pile's public face is a dated, signed claim of what its
   owner sealed, and each key it discloses stays disclosed. Don't treat a served `pile.yml`, manifest or
-  `core.json` as a leak to hide. [`docs/public-face.md`](docs/public-face.md) has the why and the commands
+  `core.json` as a leak to hide. `notes/data-pile/study/public-face.md` has the why and the commands
   for each party.
 
 ## Built here — reuse, don't rebuild
@@ -105,10 +104,19 @@ what is newly going out, and REFUSES where a block was deliberately withheld),
 `bin/rekey` (move a drop feed to a new key pair in place: every `.kage` re-wrapped after a commitment
 check, the head re-signed over the same digest, no block touched), `drop-pack --name-by-hash --pad Q`
 (blocks named by their own hash; pad/v1 length padding, unpadded by every reader),
-`docs/tail.md` (a pile holding a repository: append a base, reveal the tail from it, never squash),
+`notes/data-pile/study/tail.md` (a pile holding a repository: append a base, reveal the tail from it, never squash),
 `bin/report` (documented stub — aggregation is deliberately undecided, owner's to define),
 `keys/custody.yml` + `bin/check-custody`.
 
 House test style: bash, `age` + `openssl` + `jq`, `test/run.sh` — ssh-optional by design
 (`DP_ALLOW_UNSIGNED` auto-skips the signature leg where `ssh-keygen` is absent). Verify locally;
 CI exercises the signature.
+
+## Notes, at `notes/`
+
+Design notes, research, plans and experiments go in `notes/`, not in this repo. It is the private
+[DiscoveryWritten/notes](https://github.com/DiscoveryWritten/notes) on its `data-pile` branch; follow its
+`CONVENTIONS.md`. Fill it with `git submodule update --init --checkout notes`, then switch to a branch before
+you write. `update = none` keeps CI, and anyone who mounts this repo, from trying to fetch it.
+
+A comment or a data file here that names `docs/x.md` or `ROADMAP` means the file of that name in `notes/data-pile/study/`.
