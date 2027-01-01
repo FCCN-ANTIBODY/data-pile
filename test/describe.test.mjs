@@ -1,7 +1,4 @@
-// Unit: bin/describe.mjs — the ring-one crunch (D7): the descriptor derives ONLY from the public
-// surface (shown anchors + signed-manifest counts), empty is a dated statement, unshaped anchor files
-// drop, and — when the antidote sibling is present — the crunch's empty shape matches what antidote
-// stamps at inception (the two ends of the pile's life agree). Run: node test/describe.test.mjs
+// Unit: bin/describe.mjs — the ring-one crunch (D7): the descriptor derives ONLY from the public surface.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -60,8 +57,7 @@ try {
     console.log("  note: sealed-count leg skipped (fixture tools unavailable)");
   }
 
-  // 4 — the two ends of the pile's life agree: antidote's inception stamp and this crunch produce the
-  // same empty shape (guarded on the sibling checkout).
+  // 4 — the two ends of the pile's life agree.
   const antidote = process.env.ANTIDOTE_REPO || join(root, "..", "antidote");
   if (existsSync(join(antidote, "provision", "pile.mjs"))) {
     const { emptyPileDescriptor } = await import(pathToFileURL(join(antidote, "provision", "pile.mjs")));

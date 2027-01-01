@@ -158,7 +158,7 @@ true on the tank the poll belongs to.
 > sendable whole-pile bundle and the archive-and-reset *clear-space* gesture — is now specified in
 > [`docs/transfer.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/transfer.md); it solves storage and encryption out of band, *not* by
 > borrowing Tell's key. Tracked as
-> [`OPEN-QUESTIONS.md` → "G. Tell-less pile ingest"](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md#g-tell-less-pile-ingest).
+> [`OPEN-QUESTIONS.md` → "G. Tell-less pile ingest"](https://github.com/FCCN-ANTIBODY/civic-node/blob/424c81708e32866ff1ecf3eac1835eb881aa3c21/OPEN-QUESTIONS.md#g-tell-less-pile-ingest).
 
 ## The handshake (owner-initiated)
 

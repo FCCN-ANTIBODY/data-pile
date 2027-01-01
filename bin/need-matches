@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
-# Pull an Atlas's published matches and show any that answer THIS repo's needs. Atlas
-# never writes to you; it publishes /matches.json and you pull it. A match is an
-# invitation: you act by re-issuing a QR straight to the matched pile (consent intact),
-# or you drop the need. With `consent_required: false`, the asker pre-authorized the use
-# (the need's `terms`) and may use the matched pile immediately.
-#
-#   bin/need-matches
-# Env:
-#   ATLAS_MATCHES_URL   default https://atlas.anecdote.channel/matches.json
-#   REPO                owner/name (default $GITHUB_REPOSITORY, else pile.yml repo_url)
+# Pull an Atlas's published matches and show any that answer THIS repo's needs.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"

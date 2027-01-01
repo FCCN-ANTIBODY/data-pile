@@ -1,7 +1,4 @@
-// The .mjs mirror of test/partial.test.sh — verifyFeed({partial}) must agree with bin/verify
-// --partial, since the player runs this one and the operator runs that one. Builds the fixture
-// with bin/lib.sh so both sides are checked against the SAME bytes, then asserts they concur.
-// Needs only openssl + jq + sha256sum, like its bash twin. Run: node test/partial-mirror.test.mjs
+// The .mjs mirror of test/partial.test.sh.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,9 +75,7 @@ check(!r.ok && /tampered/.test(r.reason), "tamper in a held block detected");
 console.log("[8] chain linkage enforced with ZERO bytes held");
 r = await V({}, true);
 check(r.ok && r.held.length === 0 && r.notHeld.length === 6, "sound chain verifies holding nothing");
-// Break the chain AND recompute head.digest to match, which is what a forger who controls an
-// unsigned manifest would do. Without this the digest check fires first and the linkage check
-// is never reached — so the naive version of this test passes without proving anything.
+// Break the chain AND recompute head.digest to match.
 const broken = JSON.parse(JSON.stringify(manifest));
 broken.entries[3].prev_hash = "sha256:" + "de".repeat(32);
 broken.head.digest = Buffer.from(await crypto.subtle.digest(

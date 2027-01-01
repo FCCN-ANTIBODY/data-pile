@@ -1,25 +1,5 @@
 #!/usr/bin/env bash
-# Reserve a POLL on a stood-up pile — "a poll is a data pile with the question attached"
-# (tell.anecdote.channel/docs/solicitation.md). bin/pile-new stands up the tank; this attaches the
-# poll's SHOWN anchor to it: polls/<poll>.json carrying what a respondent is shown (question, type,
-# options, guidance), with the QR slot RESERVED (qr:null) until signing. Minting the QR is the act of
-# declaring the poll shareable, so it is deferred — bin/qr fills the slot later.
-#
-# This anchor is the SHOWN copy, NOT the governing rule. The Tell governs, from its own registry
-# (_data/constitutions/<pile>/<poll>.json, authored by tell bin/poll — the `governed_by` pointer
-# records where). The pile carries the shown copy so the poll is "there to be called up" on the tank
-# it belongs to; the layering is tell/docs/per-poll-registry.md (Layer 1 governs, the QR is Layer 2).
-#
-#   bin/pile-poll --dir PATH --poll POLL --question Q
-#                 [--type multichoice|open]   default: multichoice if --opts given, else open
-#                 [--opts "A,B,C"]            the prefab answers — their PRESENCE makes it a solicitation
-#                 [--guidance TEXT]           the shown guidance
-#                 [--accept-writein]          shown as accepting write-ins (default: off for multichoice)
-#                 [--round R]                 default 1
-#                 [--out PATH|-]              default: <dir>/polls/<poll>.json ; "-" = stdout
-#
-# --dir must be a pile checkout (a filled pile.yml with a non-empty id). Prints the next steps: author
-# the governing constitution on the Tell (bin/poll), and — at signing — mint the QR into the slot.
+# Reserve a POLL on a stood-up pile — "a poll is a data pile with the question attached".
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -74,8 +54,7 @@ if [ -z "$guidance" ]; then
   fi
 fi
 
-# The SHOWN anchor. `governed_by` names where the RULE lives (the Tell); `qr:null` is the reserved slot
-# minted at signing. `shown:true` marks this as the display copy, never the governing constitution.
+# The SHOWN anchor. `governed_by` names where the RULE lives (the Tell).
 if printf '%s' "$round" | grep -Eq '^[0-9]+$'; then round_json="$round"; else round_json="$(printf '%s' "$round" | jq -R .)"; fi
 anchor="$(jq -n \
   --arg pile "$pile" --arg poll "$poll" --arg type "$type" --arg text "$question" \

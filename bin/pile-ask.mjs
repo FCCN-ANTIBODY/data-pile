@@ -1,24 +1,5 @@
 #!/usr/bin/env node
-// data-pile/bin/pile-ask.mjs — reserve an ASK on a stood-up pile, the offline-origin port (pure fs,
-// no shell, no jq, no network), the way pile-poll.mjs ports pile-poll. An ask is the OTHER anchor a
-// pile can wear: where a poll is an anecdote WITH prefab answers (a solicitation), an ask is an
-// anecdote WITHOUT them — "here is a thing; do you need this? citation required." It is the case
-// bin/pile-poll's own invariant points at: "For an unsolicited statement, use an anecdote, not a poll."
-//
-//   pile-poll  -> data-pile.poll-anchor/v1  (prefab options => a SOLICITATION; replies are answers)
-//   pile-ask   -> data-pile.ask-anchor/v1   (an object reference, NO options; replies are citations)
-//
-// The anchor is the SHOWN copy, NOT the governing rule. The governing constitution is OPEN
-// ("citation required": admits anything, auto-rejects nothing, but keeps the vouch/origin stamp),
-// authored on the Tell at _data/constitutions/<pile>/<ask>.json; `governed_by` records where.
-// `qr:null` is the slot minted at signing (declares the ask shareable). See docs/anchored-piles.md.
-//
-//   pile-ask.mjs --dir PATH --ask ASK
-//                [--url URL]        the object being asked about (anecdote `to.url`)
-//                [--kind KIND]      object kind (default: url when --url given)
-//                [--text TEXT]      the unsolicited statement (anecdote body[0])
-//                [--guidance TEXT] [--round R] [--out PATH|-]
-//   An ask must point at SOMETHING: give --url or --text (or both). It carries NO prefab answers.
+// reserve an ASK on a stood-up pile, the offline-origin port.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 
@@ -57,8 +38,7 @@ if (!pile) die(`pile-ask: ${dir}/pile.yml has no id — stand the pile up first 
 
 if (!guidance) guidance = "Cite this, or add what you can — an open ask: anything abides, nothing is auto-rejected.";
 
-// The SHOWN anchor. `intent:"ask"` selects how replies read (citations, not answers). `governed_by`
-// names where the OPEN rule lives (the Tell); `qr:null` is the reserved slot minted at signing.
+// The SHOWN anchor. `intent:"ask"` selects how replies read (citations, not answers).
 const to = url ? { kind: kind || "url", url } : null;
 const roundVal = /^[0-9]+$/.test(round) ? Number(round) : round;
 const anchor = {

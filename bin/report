@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# Build a report from verified state. AGGREGATION IS DELIBERATELY UNDECIDED — this ships
-# as a documented stub on purpose (see AGENTS.md). It does the safe, generic part:
-# summarize what verified and arrived, and carry the signed manifest digest as provenance
-# so a published report has a signature chain back to the producer's delivery key.
-#
-# Define your own aggregation by reading decrypted plaintext (bin/decrypt) here. Do NOT
-# bake an aggregation model into the template until the project has chosen one.
-#
-# Usage: bin/report [--source NAME]
+# Build a report from verified state.
 
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"

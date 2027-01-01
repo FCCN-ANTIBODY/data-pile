@@ -1,23 +1,5 @@
 #!/usr/bin/env bash
-# Cron entry point (PULL model): for each source in pile.yml, fetch its encrypted
-# feed from the Tell gateway URL, verify it, and fold the verified manifest into
-# owner-side state/. Tell never writes into this repo — this pile reaches out to
-# Tell's own domain and collects what is addressed to it. The payload is encrypted,
-# so the fetch needs no credential. Decryption is NOT done here (that needs the
-# identity and is the owner's explicit choice); ingest only establishes "this
-# delivery verified" and stages the blocks, tagged by source.
-#
-# Usage: bin/ingest [--source NAME]   (default: every source in pile.yml)
-# Env:
-#   DP_FETCH_URL    override the gateway base URL (testing; trailing slash optional)
-#   DP_STAGE_DIR    where verified inbox/ trees are staged for the workflow to commit
-#                   into the source's local branch (default: .ingest)
-#
-# Output per verified source:
-#   state/<source>/manifest.json   the verified manifest (audit/fold target)
-#   state/<source>/ingested.log    append-only "verified N blocks" log
-#   <stage>/<source>/inbox/        the pulled, verified blocks (ingest.yml commits
-#                                  these into the source's branch = the owned tank)
+# Cron entry point (PULL model).
 
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -31,8 +13,7 @@ stage="${DP_STAGE_DIR:-$repo/.ingest}"
 sources="$(awk '$1=="-" && $2=="name:" {print $3}' pile.yml)"
 [ -n "$sources" ] || dp_die "no sources in pile.yml"
 
-# Spec-or-attested (CONTRACT.md -> "The provisioner attestation"): a managed pile names what its
-# manager speaks. A notice, never a failure -- the pile works either way; the silence is the smell.
+# Spec-or-attested (CONTRACT.md -> "The provisioner attestation"): a managed pile names what its manager speaks.
 if grep -q '^provisioner:' pile.yml && ! grep -q '^provisioner_spec:' pile.yml; then
   dp_log "NOTICE: pile.yml names a provisioner but no provisioner_spec -- a manager attests what it speaks (spec id, or homebrew:<id>); ask yours to stamp it"
 fi

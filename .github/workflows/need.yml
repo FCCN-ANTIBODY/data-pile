@@ -1,16 +1,6 @@
 name: "Federate · need"
 
-# A descendent of the constellation's registration paradigm, whose cleanest/canonical form
-# is the Tell's bin/register (a Tell registering with an Atlas). See "B. Registration validation
-# and idiom unification" in civic-node's OPEN-QUESTIONS.md.
-#
-# Post a request-for-pile ("need") — a question with no pile yet to catch it. Opens a
-# registration PR to an Atlas's _data/needs.yml. Atlas then carries it on its public
-# "what's hanging" list and matches it; you pull any match with bin/need-matches.
-#
-# No write into this repo from Atlas, ever. The Atlas PR needs a fine-grained PAT
-# (ATLAS_PR_TOKEN, Contents+PR write on the Atlas repo); without it, the entry is printed
-# to paste by hand.
+# A descendent of the constellation's registration paradigm, whose cleanest/canonical form is the Tell's bin/register.
 
 on:
   workflow_dispatch:

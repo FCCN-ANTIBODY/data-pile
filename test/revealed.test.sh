@@ -21,8 +21,7 @@ echo "[2] the ledger records it WITHOUT keys"
 L="$work/reports/revealed.json"
 [ -f "$L" ] || fail "no ledger written"
 [ "$(jq -r '.events[0].seqs' "$L")" = "2-4" ] || fail "ledger did not record the range"
-# The precise check, not a pattern: no key from the bundle may appear in the ledger. (A naive
-# /[0-9a-f]{64}/ scan fails on `manifest_digest`, which is a PUBLIC digest and belongs there.)
+# The precise check, not a pattern: no key from the bundle may appear in the ledger.
 B="$work/reports/proof-drop-seqs-2-4.json"
 for k in $(jq -r '.block_keys[]' "$B"); do
   grep -q "$k" "$L" && fail "THE LEDGER CONTAINS A BLOCK KEY"
@@ -72,15 +71,11 @@ DP_IDENTITY_FILE="$work/id" bin/prove --dir "$work" --source drop --seqs 8,11 >/
   || fail "could not disclose around the withheld region"
 ok "8 and 11 disclose fine with 9-10 held back"
 
-# The seq sets are compared NUMERICALLY. A comm-based implementation needs LEXICAL order, where
-# 10 sorts before 2 — and BSD comm tolerates the mismatch while GNU comm refuses, so the bug
-# passes on a mac and fails in CI. Pin the multi-digit cases explicitly rather than trusting a
-# range to happen to cross the boundary.
+# The seq sets are compared NUMERICALLY.
 echo "[10] multi-digit seqs compare numerically, not lexically"
 [ "$(dp_set_minus "$(seq 0 11)" "2 3")" = "0 1 4 5 6 7 8 9 10 11 " ] || fail "set-minus mis-ordered past 9"
 [ "$(dp_set_and "8 9 10 11" "10 11 12")" = "10 11 " ] || fail "set-and mis-matched past 9"
-# 11 is already out (step 9); 1 never has been. If the two were conflated, disclosing 1 would
-# report "nothing new" — which is the exact silent wrong answer a lexical comparison gives.
+# 11 is already out (step 9); 1 never has been.
 msg="$(says env DP_IDENTITY_FILE=$work/id bin/prove --dir "$work" --source drop --seqs 1)"
 case "$msg" in *"NEW: seq 1"*) ;; *) fail "seq 1 was confused with 11: $msg";; esac
 out="$(says bin/revealed --dir "$work")"
@@ -88,8 +83,7 @@ case "$out" in *"seq 0,7,9-10"*) ;; *) fail "sealed set wrong with multi-digit m
 ok "1 and 11 are distinct; the sealed set spans single and double digits"
 
 echo "[11] the NEGATIVE claim — the one a subject actually cares about"
-# "These were disclosed" is weak: the keys are public and say so themselves. "This has NEVER been
-# disclosed" is the claim worth making, and it is only as good as the ledger being whole.
+# "These were disclosed" is weak: the keys are public and say so themselves.
 out="$(says bin/revealed --dir "$work" --never 0)"
 case "$out" in *"never-disclosed seq 0"*) ;; *) fail "seq 0 was never disclosed: $out";; esac
 case "$out" in *"against ledger head"*) ;; *) fail "the claim must state what it rests on";; esac

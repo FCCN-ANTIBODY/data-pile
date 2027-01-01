@@ -1,11 +1,4 @@
-// test/feed-open.test.mjs — the room's consumer core against the REAL bash producer: make-fixtures.sh
-// (age + openssl + jq, the reference for what a Tell delivers) builds a signed chain, and feed-open.mjs
-// must agree with it byte-for-byte — digest, signature, chain walk, ratchet, and plaintext equal to
-// bin/decrypt's own output. Then the refusals: a tampered block, a broken chain, a wrong identity, and
-// a forged signer all refuse with a reason. The ssh leg injects a pinned-signer verifier built on
-// anecdote.channel's composer/ssh-sig.mjs when a sibling checkout is present (ANECDOTE_REPO), and
-// degrades to the allowUnsigned posture — stated, never silent — when it isn't.
-// Run: node test/feed-open.test.mjs   (needs age + openssl + jq, like the bash suite)
+// the room's consumer core against the REAL bash producer: make-fixtures.sh.
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, mkdtempSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";

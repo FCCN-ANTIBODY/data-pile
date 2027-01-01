@@ -1,16 +1,8 @@
-# advocate.yml — who speaks for this repository's continuance.
-#
-# TWO SEATS, BOTH BROAD, ON PURPOSE. A pile is unattended most of the time, so an advocate that
-# fires weekly to report on a narrow slice would be noise wearing a schedule. These are wide enough
-# that "is maintenance healthy" is one answer rather than eight of seventy rows to parse — and
-# METHOD already refuses to manufacture opinion for an empty range, which is the behaviour that
-# makes a broad seat safe to leave running.
+# who speaks for this repository's continuance.
 
 version: 1
 
-# The sub-constitution both seats narrow: CONSTITUTION.md "#caretaking", written for people who
-# take responsibility for a pile without reading its code. That section is THEIRS to amend, and
-# amending it is how a caretaker's concern acquires weight here without anyone learning internals.
+# The sub-constitution both seats narrow.
 constitution: CONSTITUTION.md
 
 mission: >

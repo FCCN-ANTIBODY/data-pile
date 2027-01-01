@@ -1,17 +1,5 @@
 #!/usr/bin/env bash
 # Re-key a drop feed: move it from one owner key pair to another without touching a single block.
-#
-#   bin/rekey --dir DIR --recipient age1… [--sign KEY] [--source drop]
-#     identity of the CURRENT owner from $PILE_AGE_IDENTITY (key text) or $DP_IDENTITY_FILE (path)
-#
-# What changes: every inbox/<…>.kage is unwrapped with the current identity and wrapped again to the new
-# recipient, and the manifest head is signed again with KEY (namespace data-pile-drop). What does not:
-# the entries only NAME their .kage files, so the entries, the digest over them, every block, every
-# this_hash, every commitment and every key ever disclosed stay byte for byte as they were. A published
-# disclosure keeps verifying. This is the owner-to-owner handoff of docs/transfer.md §C, done in place.
-#
-# Each Kb is checked against its entry's commitment before it is re-wrapped: a key file that does not
-# open to the committed key is refused, not carried forward.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"

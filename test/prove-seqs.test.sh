@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 # bin/prove --seqs — disclosing an ARBITRARY set of blocks (an interior quote), not a tail.
-# The public half (--check, refusals, parsing) needs only openssl/jq/sha256sum and runs anywhere;
-# the OWNER half needs `age` to wrap per-block keys and is skipped, stated, where age is absent —
-# the same posture DP_ALLOW_UNSIGNED takes for ssh-keygen.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 . bin/lib.sh
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok()   { echo "  ok: $*"; }
-# Capture a DELIBERATELY failing command's output. Never pipe one into grep: lib.sh sets
-# `set -o pipefail`, so the pipeline would report the command's exit status and mask the match.
+# Capture a DELIBERATELY failing command's output.
 says() { set +e; local o; o="$("$@" 2>&1)"; set -e; printf '%s' "$o"; }
 refuses() { set +e; "$@" >/dev/null 2>&1; local st=$?; set -e; [ "$st" != "0" ]; }
 inbox="$work/inbox"; mkdir -p "$inbox"

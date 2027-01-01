@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# drop-pack --name-by-hash --pad, and bin/rekey: the three things a journal needs to keep its own text
-# in a drop feed (one source per piece, small chunks, a key pair that can change hands). Needs age,
-# openssl, jq; the signature legs run where ssh-keygen exists and are skipped (and say so) where not.
+# drop-pack --name-by-hash --pad, and bin/rekey: the three things a journal needs to keep its own text in a drop feed.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 . bin/lib.sh

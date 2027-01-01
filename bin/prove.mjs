@@ -1,18 +1,5 @@
 #!/usr/bin/env node
-// data-pile/bin/prove.mjs — the on-device port of bin/prove (bash). Same disclosure contract, no shell:
-// jq dissolves into JSON, sha256sum/openssl become WebCrypto, and the owner's `age -d` becomes age-open.mjs
-// (the vendored age battery). Byte-compatible with the bash bin — the ratchet, the ratchet_pub commitment,
-// and the AES-256-CTR block layout are identical, so a bundle either produces verifies under the other's
-// --check (proven in test/prove.test.mjs against the real bash bin).
-//
-//   prove.mjs --check FILE [--dir DIR]           PUBLIC: verify a proof bundle against the signed manifest
-//   prove.mjs --from N [--dir DIR] [--source S]   OWNER:  derive a checkpoint/keys bundle (needs the identity)
-//   prove.mjs --seqs SPEC [--out PATH]            OWNER:  disclose an ARBITRARY set ("0,30-36,41"), drop feeds
-//                                                         only — an interior quote, not a forward-only tail
-//
-// The crypto (data-pile/bin/lib.sh):
-//   ratchet:     K_{n+1} = sha256("ratchet:" || K_n)     commit: ratchet_pub = sha256("pub:" || K_n)
-//   block:       AES-256-CTR, key = K (hex), iv = sha256("iv:" || K)[0:16]
+// the on-device port of bin/prove (bash).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { decrypt as ageOpen } from "./age-open.mjs";
@@ -49,8 +36,7 @@ for (let i = 0; i < args.length; i++) {
 }
 if (from && seqspec) die("--from and --seqs are alternatives, not a pair");
 
-// Mirrors dp_expand_seqs in bin/lib.sh: "0,30-36,41" -> ascending unique. Refuses malformed
-// input rather than disclosing a guess — a typo here reveals or withholds the wrong block.
+// Mirrors dp_expand_seqs in bin/lib.sh: "0,30-36,41" -> ascending unique.
 function expandSeqs(spec) {
   const seen = new Set();
   for (const part of String(spec).split(",")) {
@@ -114,8 +100,7 @@ if (seqspec) {
   if (!seqs.length) die(`--seqs '${seqspec}' names no blocks`);
   for (const s of seqs) {
     if (s >= total) die(`--seqs names seq ${s} but the feed has ${total} block(s) (0..${total - 1})`);
-    // A ratchet entry has no per-block key file. Revealing its K_n derives every later block,
-    // so an interior-only disclosure is a promise that feed shape cannot keep.
+    // A ratchet entry has no per-block key file.
     if (!manifest.entries[s].key) {
       die(`seq ${s} carries no per-block key: this is a ratchet feed, where --seqs cannot be honoured (revealing K_${s} also reveals ${s + 1}..). Use --from.`);
     }

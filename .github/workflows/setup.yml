@@ -1,16 +1,6 @@
 name: "Maintain · setup"
 
-# One-time bootstrap. Generates the pile's age keypair, commits ONLY the recipient
-# public key, and stores the private identity as the PILE_AGE_IDENTITY secret. The
-# private identity is never printed and never committed.
-#
-# Requires a token that can write repo secrets (Actions secrets API). The default
-# GITHUB_TOKEN cannot; provide a fine-grained PAT as the SETUP_TOKEN secret with
-# "Secrets: read and write" + "Contents: read and write" on this repo.
-#
-# The workflow-less alternative (no SETUP_TOKEN, no VPS, no key ever leaving the
-# device): mint the keypair in the browser with anecdote.channel's composer/age-mint.mjs
-# and commit only the recipient by hand — see keys/README.md "Minting without a VPS".
+# One-time bootstrap. Generates the pile's age keypair, commits ONLY the recipient public key, and stores…
 
 on:
   workflow_dispatch:

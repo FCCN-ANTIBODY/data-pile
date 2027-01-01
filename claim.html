@@ -2,31 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claim this data-pile</title>
-<!--
-  claim.html — CRACK THE GLOWSTICK. The walk-up that gives an unowned pile an owner.
-
-  A forked data-pile ships UNCLAIMED: pile.yml carries `age_recipient: ""` and keys/ is empty, so
-  bin/drop-pack refuses ("no recipient") and nothing can be sealed into it. That is not a policy
-  gate, it is an absence — there is no key to encrypt to. The pile is inert until a person stands
-  on it, and this page is where they stand.
-
-  WHY A PAGE AND NOT A COMMAND. The identity must be minted where the operator is, and the operator
-  is usually holding a phone. A terminal one-liner that prints AGE-SECRET-KEY-1… assumes a
-  clipboard, a shell, and a desktop; on mobile it produces a string nobody can get a handle on. So
-  the ceremony lives at the pile's OWN origin: the passkey is scoped to this domain (which is what
-  makes it an identifying domain rather than a generic key), the identity is minted here and stays
-  here, and the only thing that leaves is the public recipient — carried out as a PRE-FILLED LINK,
-  so no one has to select and copy a key on a touchscreen.
-
-  WHAT CROSSES, AND WHAT NEVER DOES:
-    stays on this device forever   AGE-SECRET-KEY-1…  (the identity; opens the pile)
-    leaves, publicly               age1…              (the recipient; seals TO the pile)
-  This is the custody line the whole project turns on — sign is not decrypt, and a provisioner
-  never touches an identity (data-pile invariant #4, keys/custody.yml, bin/check-custody).
-
-  NOTHING PHONES HOME. No fetch to any third party, no analytics, no form post. The only network
-  call is reading this pile's own pile.yml to show you what you are claiming.
--->
+<!-- CRACK THE GLOWSTICK. The walk-up that gives an unowned pile an owner. -->
 <style>
   :root { --ink:#1b1a18; --bg:#fbf9f4; --rule:#d8d4cc; --warn:#a33; --ok:#2a6; }
   * { box-sizing: border-box; }
@@ -99,8 +75,7 @@ import { claimRequest } from "./bin/claim-request.mjs";
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
 
-// The pile's own origin IS the identifying domain: a passkey minted here is scoped here and
-// cannot be silently reused for another pile.
+// The pile's own origin IS the identifying domain.
 const rpId = location.hostname;
 $("rpid").textContent = rpId || "this site";
 $("where").textContent = location.origin + location.pathname.replace(/claim\.html$/, "");
@@ -139,13 +114,11 @@ $("go").addEventListener("click", async () => {
       throw new Error("This browser has no passkey support, so the gesture cannot be required.");
     }
 
-    // 1. Mint first, so the passkey's challenge can COMMIT to the recipient: the gesture then
-    //    attests this exact key rather than a bare "someone pressed a button".
+    // 1. Mint first, so the passkey's challenge can COMMIT to the recipient.
     const { identity, recipient } = await mintAgeIdentity();
     const challenge = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(recipient)));
 
-    // 2. The gesture. A platform authenticator, scoped to this domain. The page cannot paint it
-    //    and a script cannot synthesise it — that is the whole point of requiring it.
+    // 2. The gesture. A platform authenticator, scoped to this domain.
     await navigator.credentials.create({
       publicKey: {
         challenge, rp: { id: rpId, name: "data-pile" },
@@ -157,9 +130,7 @@ $("go").addEventListener("click", async () => {
       },
     });
 
-    // 3. Keep the identity here. It is a string, so it cannot be a non-extractable WebCrypto key —
-    //    which is exactly why step 2 of the UI tells the truth about backups instead of implying
-    //    the device is a vault.
+    // 3. Keep the identity here. It is a string, so it cannot be a non-extractable WebCrypto key.
     try { localStorage.setItem("data-pile:identity:" + (repoSlug || rpId), identity); } catch {}
 
     $("identity").textContent = identity;
@@ -173,9 +144,7 @@ $("go").addEventListener("click", async () => {
       a.click();
     });
 
-    // 4. The return path. A pre-filled issue, because a phone cannot reasonably select and copy
-    //    a key, and because the recipient is public — there is nothing here to protect in transit.
-    //    claimRequest is not given the identity at all, so this step cannot leak it.
+    // 4. The return path. A pre-filled issue, because a phone cannot reasonably select and copy a key, and because…
     const req = claimRequest({ recipient, repoSlug, origin: location.origin, rpId });
     $("file").href = req.url;
     if (!repoSlug) $("file").textContent = "Open the claim text (repo unknown — set repo_url in pile.yml)";

@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# Emit a request-for-pile ("need") from its single source of truth, needs/<id>.json:
-# the registration entry Atlas carries on its public "what's hanging" list. The need.yml
-# workflow appends this to an Atlas's _data/needs.yml via a PR. Pull, not push: Atlas
-# never writes here; it publishes what's hanging and you pull matches (bin/need-matches).
-#
-#   bin/need <id>
-#   REPO   owner/name (default: $GITHUB_REPOSITORY, else parsed from pile.yml repo_url)
+# Emit a request-for-pile ("need") from its single source of truth, needs/<id>.json.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
