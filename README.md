@@ -7,10 +7,10 @@ and only you can read what it holds — until you choose to prove it to everyone
 
 - **What & why:** [`CONSTITUTION.md`](CONSTITUTION.md) (the law) and the why-shaped map in
   [`AGENTS.md`](AGENTS.md).
-- **Why publish one, and what each party runs:** [`docs/public-face.md`](docs/public-face.md).
+- **Why publish one, and what each party runs:** [`docs/public-face.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/public-face.md).
 - **The interface with Tell:** [`CONTRACT.md`](CONTRACT.md) — the crypto model, the feed-branch
   protocol, and the handshake.
-- **Where it's going:** [`ROADMAP.md`](ROADMAP.md). What's deferred for the whole constellation lives
+- **Where it's going:** [`ROADMAP.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/ROADMAP.md). What's deferred for the whole constellation lives
   in one place, the workspace's
   [`OPEN-QUESTIONS.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md).
 - **The whole poll lifecycle, step by step** — where this template fits, from copying it through the

@@ -98,7 +98,7 @@ with one drop source per piece; its chunks are small and its published disclosur
   `<sha256 of its ciphertext>.enc` (key `<same>.kage`), so a squash or re-chain, which renumbers seqs,
   never renames a block that something outside the pile published by name. A pile never needs a
   squash, though: everything filed by seq (proof bundles, the ledger, an earlier holder's head) breaks
-  under one, and appending a base does the same job ([`docs/tail.md`](docs/tail.md)).
+  under one, and appending a base does the same job ([`docs/tail.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/tail.md)).
 - **`pad: Q` means pad/v1.** The sealed plaintext is a 4-byte big-endian true length, the artifact,
   then zeros up to a multiple of `Q`. AES-CTR keeps lengths exactly; without the pad a withheld
   short chunk would disclose its length to the byte. `pad` is inside the signed entries.
@@ -156,7 +156,7 @@ true on the tank the poll belongs to.
 > out-of-band drop needs a separate, non-ratcheted **`feed/drop`** channel (age-to-recipient,
 > independently anchored, signed in its own namespace). That deliberate second ingest mode — plus the
 > sendable whole-pile bundle and the archive-and-reset *clear-space* gesture — is now specified in
-> [`docs/transfer.md`](docs/transfer.md); it solves storage and encryption out of band, *not* by
+> [`docs/transfer.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/transfer.md); it solves storage and encryption out of band, *not* by
 > borrowing Tell's key. Tracked as
 > [`OPEN-QUESTIONS.md` → "G. Tell-less pile ingest"](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md#g-tell-less-pile-ingest).
 
@@ -199,7 +199,7 @@ provisioner_spec: "data-pile/pile-new/v1"   # WHAT they speak — this spec's id
 ## The poll anchor (shown, not governing)
 
 "A poll is a data pile with the question attached"
-([tell `docs/solicitation.md`](https://github.com/FCCN-ANTIBODY/tell.anecdote.channel/blob/main/docs/solicitation.md)):
+([tell `docs/solicitation.md`](https://github.com/FCCN-ANTIBODY/tell.anecdote.channel/blob/957d9e93d2fd4968785d28bea4dfad4ef959c264/docs/solicitation.md)):
 the pile is stood up first, and a poll is *reserved* on it — the question riding on the tank it
 belongs to, "there to be called up." That reservation is a `polls/<poll>.json` **anchor**, written
 by `bin/pile-poll` (bash, Computer-side) or `bin/pile-poll.mjs` (**the lead** — the offline origin,
@@ -263,7 +263,7 @@ offline origin) reserve it as an `asks/<ask>.json` **anchor**. Both emit the sam
   signing.
 
 The design rationale — a pile wears an anchor anecdote, `poll` and `ask` being two intents over one
-schema family — is in [`docs/anchored-piles.md`](docs/anchored-piles.md).
+schema family — is in [`docs/anchored-piles.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/anchored-piles.md).
 
 ## What the pile requires of Tell
 
@@ -319,7 +319,7 @@ digest. A chain cut or re-chained since is refused by name.
 2. **Ingest** verified blocks into owner-side state (`bin/ingest`).
 3. **Decrypt** when you want to read (`bin/decrypt`, needs `PILE_AGE_IDENTITY`).
 4. **Report** from verified state (`bin/report` — aggregation is yours to define; its role as the
-   *backing* behind the Atlas-pooled report is sketched in [`docs/lifecycle.md`](docs/lifecycle.md)).
+   *backing* behind the Atlas-pooled report is sketched in [`docs/lifecycle.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/lifecycle.md)).
 5. **Prove** if and when you take it public (`bin/prove`). Two disclosure shapes, and the feed
    decides which is available:
    - `--from N` — a forward-only tail. On a ratchet feed this is the *only* shape possible, because
@@ -333,4 +333,4 @@ digest. A chain cut or re-chained since is refused by name.
    disclosed (`DISCLOSES 4 of 8 block(s): seq 0,3-5`) because a disclosure that under-reports its
    own size is the one mistake here that cannot be taken back. On a drop feed both consult the
    disclosure ledger first, refuse a withheld block, and record what went out. A pile holding a
-   repository reveals the tail from its newest base this way ([`docs/tail.md`](docs/tail.md)).
+   repository reveals the tail from its newest base this way ([`docs/tail.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/docs/tail.md)).
