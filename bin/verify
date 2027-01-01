@@ -1,29 +1,5 @@
 #!/usr/bin/env bash
-# Verify a delivered chain: signature against the registered signer, manifest digest,
-# hash-linked continuity, and per-block ciphertext hashes. No secrets needed — anyone
-# can run this against a public pile.
-#
-# Usage: bin/verify [--dir DIR] [--source NAME]
-#   --dir     directory holding inbox/ (default: repo root .)
-#   --source  feed source name (default: tell). `drop` selects channel 2 (docs/transfer.md §B):
-#             trust root keys/drop.signers, signature namespace `data-pile-drop`, and a
-#             per-entry age-wrapped key file — its own verifier, not a relaxed one.
-#   --partial A reader who holds only SOME blocks (a disclosed excerpt, an ejected piece).
-#             An absent block becomes "not held" instead of fatal; everything checkable
-#             without the bytes stays fatal. This is NOT a relaxed verifier — it verifies a
-#             strictly smaller claim, and says so:
-#               without any block bytes  -> "the signer committed to this exact ordered list
-#                                            of N block hashes"   (digest + signature + chain)
-#               per block actually held  -> "these bytes are the block committed at seq K"
-#             Prints `verified-partial H/N`, never `verified`, so a caller can never mistake
-#             one for the other. Holding every block under --partial reports the full result.
-#   --extends OLD  A reader who held this pile before: OLD is the manifest.json they held. Passes only
-#             if this chain GREW from it — its first entries are exactly OLD's, under OLD's own
-#             signed digest — so a pile that was squashed or re-chained since is refused by name.
-#
-# Trust env (be explicit, fail closed):
-#   DP_ALLOW_UNSIGNED=1   skip the signature check (only when ssh-keygen or the signers
-#                         file is unavailable, e.g. a constrained dev box). Off by default.
+# Verify a delivered chain: signature against the registered signer, manifest digest, hash-linked continuity…
 
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -61,8 +37,7 @@ elif [ ! -f "$signers" ]; then
 else
   sig="$(jq -r '.head.sig // empty' "$manifest")"
   [ -n "$sig" ] || dp_die "manifest head carries no signature"
-  # The drop channel signs under its own namespace, so a head from one channel can never
-  # replay into the other (docs/transfer.md §B).
+  # The drop channel signs under its own namespace, so a head from one channel can never replay into the other.
   ns="data-pile"; [ "$source" = "drop" ] && ns="data-pile-drop"
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   printf '%s' "$sig" | base64 -d > "$tmp/sig"
@@ -90,15 +65,13 @@ while [ "$i" -lt "$n" ]; do
   ph="$(jq -r ".entries[$i].prev_hash" "$manifest")"
   rp="$(jq -r ".entries[$i].ratchet_pub" "$manifest")"
 
-  # Checkable from the manifest alone — these stay fatal in every mode, because the signed
-  # digest covers them and a reader holding no bytes at all can still be lied to here.
+  # Checkable from the manifest alone.
   [ "$seq" = "$i" ] || dp_die "entry $i out of order (seq=$seq)"
   [ "$ph" = "$prev" ] || dp_die "broken chain at seq $seq (prev_hash=$ph expected=$prev)"
   printf '%s' "$rp" | grep -Eq '^sha256:[0-9a-f]{64}$' || dp_die "bad ratchet_pub at seq $seq"
   kf=""
   if [ "$source" = "drop" ]; then
-    # Channel 2: every entry must NAME its age-wrapped per-block key. Naming is a manifest
-    # property; having the file is a holding property, so only the latter can be partial.
+    # Channel 2: every entry must NAME its age-wrapped per-block key.
     kf="$(jq -r ".entries[$i].key // empty" "$manifest")"
     [ -n "$kf" ] || dp_die "drop entry $seq carries no key file (channel 2 requires one)"
   fi

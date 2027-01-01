@@ -1,11 +1,4 @@
-// data-pile/bin/age-keygen.mjs — ON-DEVICE age keygen (the mapped age-keygen gap for pile provisioning).
-// A trimmed slice of anecdote.channel/composer/age-mint.mjs: mint an age X25519 identity in WebCrypto and
-// derive its recipient, with NO gesture/attest surface and no `age-keygen` binary — so an offline origin
-// can stand up a pile's identity on the device, host-side never. Encoding is bech32 (BIP-173), the format
-// age keys wear; the curve is platform WebCrypto (X25519, Baseline since 2025). Interops with the real
-// age-keygen (its -y agrees with recipientOf). Node + browser.
-//   mintAgeIdentity() -> { identity: "AGE-SECRET-KEY-1…", recipient: "age1…" }
-//   recipientOf(identity) -> "age1…"
+// ON-DEVICE age keygen (the mapped age-keygen gap for pile provisioning).
 
 const RECIPIENT_HRP = "age";
 const IDENTITY_HRP = "age-secret-key-";

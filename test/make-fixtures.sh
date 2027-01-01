@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 # Build a sample delivered chain — the reference for what Tell produces per source.
-# Emits inbox/{NNNNNN.enc, seed.age, manifest.json} into OUTDIR.
-#
-# Usage: test/make-fixtures.sh OUTDIR RECIPIENT NBLOCKS [SIGN_KEY]
-#   RECIPIENT  age recipient string (age1...)
-#   NBLOCKS    number of blocks to generate
-#   SIGN_KEY   optional ssh private key to sign the manifest head; if omitted, head.sig=null
 
 here="$(cd "$(dirname "$0")/../bin" && pwd)"
 . "$here/lib.sh"
@@ -21,8 +15,7 @@ entries="[]"; prev="null"; kk="$k"
 i=0
 while [ "$i" -lt "$nblocks" ]; do
   seqp="$(printf '%06d' "$i")"
-  # Optional: seal real block content from $DP_FIXTURE_CONTENT_DIR/<i>.json (used by the
-  # governance test to inject tell.digest blocks); otherwise a placeholder line.
+  # Optional: seal real block content from $DP_FIXTURE_CONTENT_DIR/<i>.json.
   if [ -n "${DP_FIXTURE_CONTENT_DIR:-}" ] && [ -f "${DP_FIXTURE_CONTENT_DIR}/$i.json" ]; then
     cp "${DP_FIXTURE_CONTENT_DIR}/$i.json" "$inbox/$seqp.plain"
   else
@@ -46,8 +39,7 @@ tmp="$(mktemp)"; printf '%s' "$entries" | jq -cS '.' > "$tmp"
 digest="$(cat "$tmp" | tr -d '\n' | sha256sum | cut -d' ' -f1)"
 sig="null"
 if [ -n "$signkey" ] && command -v ssh-keygen >/dev/null 2>&1; then
-  # Sign the digest; store the armored signature base64-encoded so JSON round-trips
-  # it byte-for-byte (SSH signatures are newline-sensitive).
+  # Sign the digest; store the armored signature base64-encoded so JSON round-trips it byte-for-byte.
   printf '%s' "$digest" | ssh-keygen -Y sign -n data-pile -f "$signkey" 2>/dev/null > "$tmp.sig"
   sig="$(base64 -w0 < "$tmp.sig" | jq -R '.')"
 fi

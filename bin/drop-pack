@@ -1,32 +1,5 @@
 #!/usr/bin/env bash
-# Pack arbitrary artifacts into the DROP channel — the sender half of channel 2
-# (docs/transfer.md §B; civic-node OPEN-QUESTIONS §G "Tell-less pile ingest"). Takes whole,
-# self-contained artifacts (a hand-carried ballot envelope, any opaque blob) and extends a
-# drop-channel inbox: each block encrypted under its own RANDOM per-block key Kb, Kb age-wrapped
-# to the pile's committed recipient as inbox/<seq>.kage, the whole chain committed by a signed,
-# hash-linked manifest. No shared seed, no ratchet — blocks are independent.
-#
-# The payload is OPAQUE by design: the pile never inspects plaintext, so a fully packaged
-# transit envelope rides as-is. The envelope discipline (encrypt-to-recipient + commitment +
-# signed chain) is what's enforced — a new channel is a source, not a relaxed verifier.
-#
-#   bin/drop-pack --dir DIR (--recipient age1… | reads DIR/keys/pile.age.pub) [--sign KEY]
-#                 [--name-by-hash] [--pad Q] FILE...
-#
-#   --dir        directory holding (or receiving) inbox/ — a pile checkout or a feed staging tree
-#   --recipient  the pile's age recipient; defaults to DIR/keys/pile.age.pub, then repo keys/
-#   --sign KEY   ssh private key; signs the manifest head under namespace `data-pile-drop`
-#                (distinct from `data-pile`, so a drop head can never replay as a Tell feed).
-#                Omitted => head.sig=null (dev only; bin/verify then needs DP_ALLOW_UNSIGNED=1).
-#   --name-by-hash  name each block <sha256 of its ciphertext>.enc (and its key <same>.kage) instead of
-#                <seq>.enc. A squash or re-chain renumbers seqs; it never renames a hash, so anything that
-#                published a block by name (a journal's core.json) stays valid. Verifiers take names from
-#                the manifest either way.
-#   --pad Q      pad each artifact to a multiple of Q bytes before sealing (pad/v1, see lib.sh dp_pad), and
-#                record `pad: Q` on its entry. For small blocks whose exact length would say something.
-#
-# Appending: if DIR/inbox/manifest.json already exists (source "drop"), new blocks chain onto
-# its head (prev_hash continuity) and the head is re-signed over the whole entries array.
+# Pack arbitrary artifacts into the DROP channel — the sender half of channel 2.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"

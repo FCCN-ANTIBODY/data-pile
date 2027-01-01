@@ -1,35 +1,5 @@
 #!/usr/bin/env bash
-# Stand up a NEW data-pile — the missing automation between "Use this template" and a
-# registered tank (civic-node OPEN-QUESTIONS §P "rented data-pile provisioning — the gate";
-# rework slice 3, civic-node#59). One gesture replaces four manual acts: create the repo from
-# the template, fill pile.yml + keys/pile.age.pub, (optionally) mint the Computer-posture
-# identity, and print the handshake entry.
-#
-#   bin/pile-new plan   --id ID --scope SCOPE (--recipient age1… | --keygen) [opts]
-#   bin/pile-new fill   --dir PATH  (same args; offline — writes pile.yml + keys/ in a checkout)
-#   bin/pile-new create --owner OWNER (same args; network — template-generate, fill, push)
-#
-# Options:
-#   --id / --scope        the pile's identity (pile.yml)
-#   --recipient age1…     the MOBILE posture: an age recipient minted on the operator's device
-#                         (anecdote composer/age-mint.mjs). No identity exists host-side, ever.
-#   --keygen              the COMPUTER posture: age-keygen here, identity stored as the new
-#                         repo's PILE_AGE_IDENTITY secret (never printed), local file shredded.
-#   --owner OWNER         account/org the new repo is created under (create)
-#   --name NAME           new repo name (default: the id)
-#   --template OWNER/NAME template repo (default: FCCN-ANTIBODY/data-pile)
-#   --source-url URL      the Tell gateway base this pile will pull from (pile.yml sources[0].url)
-#   --signer SHA256:…     the Tell's delivery-signer fingerprint, if already confirmed IRL
-#   --provisioner REPO    ATTESTATION: who stood this pile up, when it wasn't the owner
-#                         (rework slice 6's grammar, minimal form). INCOMPATIBLE with --keygen:
-#                         a provisioner never holds — or even briefly touches — the identity.
-#   --private             create the repo private (public is the posture default)
-#
-# Env: PILE_NEW_TOKEN (or GH_TOKEN) — the CREATE credential: it must be able to create repos
-# under --owner and (for --keygen only) write the new repo's secrets. Held by whoever runs
-# `create` — the operator, or a provisioner running provision.yml — never by the pile's Tell
-# and never in a QR. The custody line: the token creates the TANK; only the owner ever holds
-# what OPENS it.
+# Stand up a NEW data-pile — the missing automation between "Use this template" and a registered tank.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -60,8 +30,7 @@ done
 case "$cmd" in plan|fill|create) ;; *) dp_die "usage: bin/pile-new plan|fill|create (see header)";; esac
 [ -n "$id" ] && [ -n "$scope" ] || dp_die "pile-new: --id and --scope are required"
 printf '%s' "$id" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || dp_die "pile-new: --id must be a lowercase slug"
-# The id doubles as a hostname label (the Floor alias rule: <id>.tell.anecdote.channel
-# stages this pile — anecdote.channel#93), so it must fit a DNS label.
+# The id doubles as a hostname label.
 [ "${#id}" -le 63 ] || dp_die "pile-new: --id must fit a DNS label (63 chars max) — it doubles as the pile's Floor hostname"
 [ -n "$name" ] || name="$id"
 
@@ -92,18 +61,9 @@ EOF
 }
 
 # Fill a data-pile checkout in --dir: pile.yml values, keys/pile.age.pub, the attestation stamp.
-# Offline and idempotent — the pure half `create` calls after the clone, and tests call directly.
 fill() {
   [ -n "$dir" ] || dp_die "pile-new fill: --dir is required"
-  # A MOUNTING SITE legitimately has no pile.yml yet: it is a journal that mounts this engine at
-  # .pile-engine/ and is becoming a pile, so the template it needs is the engine's own. Install it
-  # once, here, rather than making an operator copy a file they did not know about — that step
-  # existed only in someone's head and it is exactly what a trial run found missing.
-  #
-  # Deliberately narrow: only when the engine is MOUNTED (site is not the engine) and only when
-  # the site has nothing. Standing alone, a missing pile.yml still means "not a data-pile
-  # checkout", and the refusal is the safety it always was — `fill` must not quietly adopt an
-  # arbitrary directory.
+  # A MOUNTING SITE legitimately has no pile.yml yet.
   if [ ! -f "$dir/pile.yml" ] && [ "$site" != "$engine" ] && [ -f "$engine/pile.yml" ]; then
     cp "$engine/pile.yml" "$dir/pile.yml"
     dp_log "installed pile.yml from the mounted engine — $dir is becoming a pile"

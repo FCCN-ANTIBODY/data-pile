@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of the data-pile crypto + verification core. Runs fully offline.
-# Signature checks run when ssh-keygen is present; otherwise they are SKIPPED (and
-# verify is invoked with DP_ALLOW_UNSIGNED=1) so the rest still exercises.
+# End-to-end test of the data-pile crypto + verification core.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -81,10 +79,6 @@ got0="sha256:$(. bin/lib.sh; dp_ratchet_pub "$k1")"
 ok "earlier blocks stay sealed"
 
 # ── governance moved to Tell ──────────────────────────────────────────────────
-# The judge round no longer lives here. Tell applies each pile's delegated constitution
-# BEFORE sealing (it reads the public Issue plaintext, no key needed) and ships every
-# record already carrying its `governed` verdict. The owner reads those verdicts after
-# decrypt and may re-judge by hand at this boundary. See CONSTITUTION.md / CONTRACT.md.
 
 # ── request-for-pile: post a need, pull a match ───────────────────────────────
 echo "[7] bin/need emits a valid Atlas registration entry"
@@ -127,8 +121,7 @@ grep -q '^age_recipient: "age1' "$pk/pile.yml" || fail "keygen fill did not set 
 grep -rq 'AGE-SECRET-KEY' "$pk" && fail "keygen fill leaked an identity into the checkout" || true
 
 if command -v node >/dev/null 2>&1; then
-  # the on-device port (bin/pile-new.mjs) must fill byte-identically to bash for a fixed recipient,
-  # and its --keygen must mint on-device (age battery) without leaking the identity into the checkout.
+  # the on-device port (bin/pile-new.mjs) must fill byte-identically to bash for a fixed recipient, and its --keygen…
   pnm="$work/pilenew-mjs"; mkdir -p "$pnm"; cp pile.yml "$pnm/"
   node bin/pile-new.mjs fill --dir "$pnm" --id cd04-q1 --scope colorado --recipient "$RECIP" \
     --owner acme --name tank --provisioner "acme/host" \
@@ -140,8 +133,7 @@ if command -v node >/dev/null 2>&1; then
     --source-url "https://tell.anecdote.channel/piles/cd04-q1/feed/" 2>/dev/null
   diff "$pnb/pile.yml" "$pnm/pile.yml" >/dev/null || fail "pile-new.mjs fill differs from bash pile.yml"
   diff "$pnb/keys/pile.age.pub" "$pnm/keys/pile.age.pub" >/dev/null || fail "pile-new.mjs keys differ from bash"
-  # The PURE, fs-free core (fillPile) is what the offline origin runs over an in-memory file-set — it must
-  # yield the SAME bytes as the on-disk fill, so a pile stood up offline equals one filled in a checkout.
+  # The PURE, fs-free core (fillPile) is what the offline origin runs over an in-memory file-set.
   ppd="$work/pilenew-pure"; mkdir -p "$ppd"
   RECIP="$RECIP" PPD="$ppd" node --input-type=module -e '
     import { readFileSync, writeFileSync } from "node:fs";
@@ -318,8 +310,7 @@ WORKFLOWS_DIR="$work/badwf" bin/check-custody >/dev/null 2>&1 && fail "checker p
 ok "workflows read only declared secrets; an undeclared read fails the build"
 
 echo "[16] partial verification: the key-less reader who holds only SOME blocks"
-# Deliberately outside the age/ssh gates above — a disclosed excerpt is verified with no
-# identity and no secret, so its test must not need one either. Runs everywhere.
+# Deliberately outside the age/ssh gates above.
 test/partial.test.sh >/dev/null 2>&1 || { test/partial.test.sh; fail "partial verification suite failed"; }
 ok "bin/verify --partial: smaller claim, distinct sentinel, linkage held with zero bytes"
 if command -v node >/dev/null 2>&1; then

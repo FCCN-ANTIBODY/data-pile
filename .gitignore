@@ -1,13 +1,10 @@
 # Owner-side derived state — regenerated from verified feed blocks by bin/ingest.
-# Never authoritative; the feed/** branches are. Keep it out of main.
 /state/
 
-# Staging area where bin/ingest places pulled+verified blocks for ingest.yml to
-# commit into the source's own feed branch. Transient; never on main.
+# Staging area where bin/ingest places pulled+verified blocks for ingest.yml to commit into the source's own feed…
 /.ingest/
 
-# Secrets must never be committed. The age private identity lives in the repo secret
-# PILE_AGE_IDENTITY. These patterns are a backstop against accidents.
+# Secrets must never be committed. The age private identity lives in the repo secret PILE_AGE_IDENTITY.
 *.age.key
 *.identity
 *.priv

@@ -12,7 +12,7 @@ and only you can read what it holds — until you choose to prove it to everyone
   protocol, and the handshake.
 - **Where it's going:** [`ROADMAP.md`](https://github.com/FCCN-ANTIBODY/data-pile/blob/7baa619a1d6658f85cd6054bfa2240573c5f7a04/ROADMAP.md). What's deferred for the whole constellation lives
   in one place, the workspace's
-  [`OPEN-QUESTIONS.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md).
+  [`OPEN-QUESTIONS.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/424c81708e32866ff1ecf3eac1835eb881aa3c21/OPEN-QUESTIONS.md).
 - **The whole poll lifecycle, step by step** — where this template fits, from copying it through the
   owner decoding the answers:
   [`civic-node/docs/PIPELINE.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/docs/PIPELINE.md).
@@ -58,7 +58,7 @@ a credential that can create repos under `--owner`, held by whoever runs the ges
 device-minted recipient (there is deliberately no keygen input, and `bin/pile-new` hard-refuses
 `--keygen` with `--provisioner`), and the pile is stamped `provisioner:` so a managed pile says so
 (the attestation, minimal form). The rework this opens is civic-node
-[`OPEN-QUESTIONS.md` §P](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/OPEN-QUESTIONS.md),
+[`OPEN-QUESTIONS.md` §P](https://github.com/FCCN-ANTIBODY/civic-node/blob/424c81708e32866ff1ecf3eac1835eb881aa3c21/OPEN-QUESTIONS.md),
 shaped in [`docs/TENANCY.md`](https://github.com/FCCN-ANTIBODY/civic-node/blob/main/docs/TENANCY.md).
 A third party that manages piles speaks this repo's spec — or has its homebrew **attested in the
 pile's metadata** when anything talks to it.

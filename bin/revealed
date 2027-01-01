@@ -1,41 +1,5 @@
 #!/usr/bin/env bash
 # The disclosure ledger — what this pile has ever let out, and what it must never let out.
-#
-#   bin/revealed [--dir DIR] [--source NAME]            show the ledger
-#   bin/revealed --withhold SPEC --reason TEXT          mark blocks that must never be disclosed
-#   bin/revealed --record SPEC --reason TEXT [--bundle PATH]   append a disclosure (bin/prove calls this)
-#   bin/revealed --never SPEC                           ASSERT these have never been disclosed
-#   bin/revealed --check                                verify the ledger's own chain
-#
-# WHY A LEDGER SEPARATE FROM THE BUNDLES. A proof bundle already records what was revealed — but
-# it records it *by carrying the keys*, so it is the disclosure itself rather than an account of
-# it. Keeping the account separate means the pile still knows what went out after the bundles are
-# pruned, moved, or never committed. The ledger holds NO KEYS and nothing secret: every fact in it
-# is about material that is already public, so it is safe to commit and safe to read.
-#
-# WHAT IT IS FOR. Disclosure is per-piece and published keys stay published, so a later piece can
-# widen an earlier redaction permanently, and withdrawal cannot reach a key already out. The
-# ledger cannot undo that — nothing can. It can make it hard to do by accident: name what is newly
-# going out, and refuse outright where a block was deliberately withheld.
-#
-# THE NEGATIVE CLAIM IS THE VALUABLE ONE. "These blocks have been disclosed" is weak — the keys
-# are already public and say so themselves. "This block has NEVER been disclosed" is the claim a
-# subject actually cares about, and until now nothing could state it: absence from a flat list is
-# only as good as the list being complete.
-#
-# So the events are HASH-CHAINED, the way the manifest's blocks are. Dropping an event to tidy up
-# a messy history breaks the chain at that point, visibly, for anyone holding a copy. That does not
-# make the ledger unforgeable — an owner can rewrite everything and re-sign. It makes it
-# INCOHERENT to do so selectively, which is the realistic threat: not a determined forger, but an
-# operator quietly dropping a row they regret. And the echoes are real — a published key is out,
-# every reader who ingested holds the chain to their point, and a disclosure bundle exists
-# wherever it was published. A ledger that disagrees with those is the story failing to line up.
-#
-# WHAT IT CANNOT DO. Nothing here helps a payload that was disclosed whole; there is no redaction
-# to protect. It also does not weaken the stronger guarantee: a block whose key was never wrapped
-# is unopenable by everyone including the owner, which is an absence rather than a rule and needs
-# no ledger to hold it. This is the rule-shaped half, for the far commoner case where the owner
-# legitimately holds everything and is deciding what a reader may see.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -55,10 +19,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# dp_ranges returns a LEADING SPACE on purpose, so `seq$(dp_ranges ...)` reads as "seq 2-3" in a
-# message. That is fine for prose and poison for storage — dp_expand_seqs rejects " 2-3" as
-# malformed, so a stored spec with the space would be written happily and refuse to be read back.
-# Trim at the boundary between the two.
+# dp_ranges returns a LEADING SPACE on purpose, so `seq$(dp_ranges ...)` reads as "seq 2-3" in a message.
 trim() { printf '%s' "${1#"${1%%[![:space:]]*}"}"; }
 
 manifest="$dir/inbox/manifest.json"
@@ -73,8 +34,7 @@ ledger="$dir/reports/revealed.json"
 ever()      { jq -r '.events[].seqs'   "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u; }
 forbidden() { jq -r '.withheld[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u; }
 
-# An event's own hash, over the fields that matter and the link to what came before. Same shape as
-# the manifest chain, deliberately: one idiom for "this list has not been edited behind you".
+# An event's own hash, over the fields that matter and the link to what came before.
 event_hash() { # PREV SEQS AT REASON
   dp_sha256_str "event:$1|$2|$3|$4"
 }
@@ -91,8 +51,7 @@ if [ "$check" = "1" ]; then
     prev="$t"; n=$((n+1))
   done < <(jq -c '.events[]' "$ledger")
   if [ -n "$bad" ]; then
-    # Loud, because a broken chain here is not a corrupt file — it is a disclosure history that
-    # has been edited, which is the one thing this record exists to make hard.
+    # Loud, because a broken chain here is not a corrupt file.
     dp_die "ledger chain BROKEN —$bad an event was edited or removed after the fact"
   fi
   dp_log "OK: $n event(s), chain intact, head $prev"
@@ -106,8 +65,7 @@ if [ -n "$never" ]; then
   if [ -n "${hit// /}" ]; then
     dp_die "NOT never-disclosed: seq$(dp_ranges "$hit") appears in this ledger"
   fi
-  # State what the claim rests on, so a reader can check it rather than take it. A bare "yes"
-  # would be the tool asserting what it is supposed to be evidencing.
+  # State what the claim rests on, so a reader can check it rather than take it.
   head="$(jq -r '.events[-1].this // "null"' "$ledger")"
   echo "never-disclosed seq$(dp_ranges "$(printf '%s ' $want)")"
   echo "  against ledger head $head over $(jq '.events | length' "$ledger") event(s)"
@@ -119,8 +77,7 @@ fi
 if [ -n "$withhold" ]; then
   [ -n "$reason" ] || dp_die "revealed: --withhold needs a --reason (an unexplained redaction is indistinguishable from a mistake)"
   seqs="$(dp_expand_seqs "$withhold")"
-  # Refuse to mark something already public. Saying it is withheld would be a false promise, and
-  # the ledger's only value is that its statements are true.
+  # Refuse to mark something already public.
   already="$(dp_set_and "$seqs" "$(ever)")"
   [ -n "${already// /}" ] && dp_die "revealed: seq$(dp_ranges "$already") already disclosed — marking it withheld now would be a promise this pile cannot keep"
   jq --arg r "$(trim "$(dp_ranges "$(printf '%s ' $seqs)")")" --arg why "$reason" --arg at "$(date -u +%FT%TZ)" \
@@ -130,9 +87,7 @@ if [ -n "$withhold" ]; then
 fi
 
 if [ -n "$record" ]; then
-  # A reveal carries a reason for the same purpose a withhold does, from the other side: you should
-  # not be disclosing anything you do not intend to cite, so naming what it is for costs nothing
-  # when the act is deliberate and is the whole friction when it is not. It is not judged here.
+  # A reveal carries a reason for the same purpose a withhold does, from the other side.
   [ -n "$reason" ] || dp_die "revealed: --record needs a --reason (name what this disclosure is for; a reveal you cannot explain is one you did not need)"
   at="$(date -u +%FT%TZ)"; sq="$(trim "$record")"
   prev="$(jq -r '.events[-1].this // "null"' "$ledger")"

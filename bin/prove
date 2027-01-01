@@ -1,29 +1,5 @@
 #!/usr/bin/env bash
-# Disclosure. Two modes:
-#
-#   bin/prove --from N [--dir DIR] [--source NAME]
-#       OWNER: derive checkpoint key K_N from the seed and emit a proof bundle to
-#       reports/proof-<source>-from-<N>.json. Publishing it lets ANYONE decrypt blocks
-#       seq>=N and confirm they match the signed manifest. Forward-only: K_N never
-#       reveals blocks before N.
-#
-#   bin/prove --seqs SPEC [--dir DIR] [--source NAME] [--out PATH]
-#       OWNER, DROP FEEDS ONLY: disclose an ARBITRARY set of blocks — "0,30-36,41" — rather
-#       than a forward-only tail. This is what an interior quote needs: a published excerpt
-#       of a recording is a handful of chunks from the middle, and everything outside the
-#       set stays sealed. Refused on a ratchet feed, where it is not expressible: revealing
-#       K_n necessarily derives K_{n+1}.., so "interior only" cannot be honoured there.
-#
-#   bin/prove --check FILE [--dir DIR]
-#       PUBLIC: given a published proof bundle and a (key-less) checkout, derive forward
-#       from the checkpoint, decrypt blocks, and verify each against the signed manifest.
-#
-# DROP feeds (docs/transfer.md §B "Disclosure parity"): blocks are independent, so the owner
-# mode reveals each block's own Kb for seq>=N as `block_keys` instead of a ratchet checkpoint.
-# Revealing one block's key derives nothing about any other — strictly MORE isolated than the
-# ratchet's forward-only disclosure. The check mode handles either bundle shape.
-#
-# Owner mode needs the identity (PILE_AGE_IDENTITY / DP_IDENTITY_FILE); check mode needs nothing.
+# Disclosure. Two modes.
 
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -82,9 +58,7 @@ fi
 
 [ -n "$from" ] || [ -n "$seqspec" ] || dp_die "specify --from N, --seqs SPEC, or --check FILE"
 
-# Validate --seqs BEFORE asking for the identity: none of this needs a secret, and a caller with a
-# malformed spec or the wrong feed shape deserves that reason rather than "no identity".
-# (bin/prove.mjs validates in this order too — the mirror is asserted in test/prove-seqs.test.sh.)
+# Validate --seqs BEFORE asking for the identity.
 if [ -n "$seqspec" ]; then
   total="$(jq '.entries | length' "$manifest")"
   seqs="$(dp_expand_seqs "$seqspec")" || dp_die "could not parse --seqs '$seqspec'"
@@ -92,8 +66,7 @@ if [ -n "$seqspec" ]; then
   for s in $seqs; do
     [ "$s" -lt "$total" ] || dp_die "--seqs names seq $s but the feed has $total block(s) (0..$((total-1)))"
     kf="$(jq -r ".entries[$s].key // empty" "$manifest")"
-    # A ratchet entry has no per-block key file. Revealing its K_n would derive every later
-    # block too, so an interior-only disclosure is a promise this feed shape cannot keep.
+    # A ratchet entry has no per-block key file.
     [ -n "$kf" ] || dp_die "seq $s carries no per-block key: this is a ratchet feed, where --seqs cannot be honoured (revealing K_$s also reveals $((s+1))..). Use --from."
   done
 
@@ -105,18 +78,14 @@ elif [ -n "${PILE_AGE_IDENTITY:-}" ]; then idfile="$(mktemp)"; trap 'rm -f "$idf
   printf '%s\n' "$PILE_AGE_IDENTITY" > "$idfile"
 else dp_die "no identity (set PILE_AGE_IDENTITY or DP_IDENTITY_FILE)"; fi
 
-# THE LEDGER, consulted before anything is written. Publishing a key is irreversible, so the only
-# useful moment for a warning is now — after the disclosure exists there is nothing to say. Both
-# drop-feed shapes go through it: an interior set (--seqs) and a tail (--from), because a tail
-# revealed without a record would let `bin/revealed --never` vouch for blocks that are out.
+# THE LEDGER, consulted before anything is written.
 consult_ledger() { # SEQS
   local ledger="$dir/reports/revealed.json" forbidden clash ever fresh
   [ -f "$ledger" ] || return 0
   forbidden="$(jq -r '.withheld[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u)"
   clash="$(dp_set_and "$1" "$forbidden")"
   if [ -n "${clash// /}" ]; then
-    # A REFUSAL, not a warning. This is the editor's "take the face off before it goes
-    # anywhere" — the one case where the tool should not be talked round by a hurried operator.
+    # A REFUSAL, not a warning. This is the editor's "take the face off before it goes anywhere".
     dp_die "seq$(dp_ranges "$clash") is marked WITHHELD in reports/revealed.json and this would disclose it permanently. Clear the mark deliberately if that is really the intent."
   fi
   ever="$(jq -r '.events[].seqs' "$ledger" | while read -r r; do dp_expand_seqs "$r"; done | sort -n -u)"

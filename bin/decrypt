@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
 # Owner-only: decrypt blocks. Requires the private age identity (never committed).
-# Two key paths, kept independent (docs/transfer.md; ROADMAP "two decryption paths"):
-#   channel 1 (tell) — unwrap the age-encrypted ratchet seed, derive K_seq forward;
-#   channel 2 (drop) — an entry naming a `key` file has its own age-wrapped per-block
-#                      key Kb (inbox/<seq>.kage); unwrap it directly, no seed involved.
-# Either way the derived/unwrapped key must match the entry's published commitment.
-#
-# Usage: bin/decrypt [--dir DIR] [--source NAME] (--seq N | --all) [--out DIR]
-#   identity from $PILE_AGE_IDENTITY (key text) or $DP_IDENTITY_FILE (path).
-#   --out omitted with --seq prints plaintext to stdout.
 
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"

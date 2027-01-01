@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
 # The ENGINE posture: data-pile mounted at a site's .pile-engine/ rather than standing alone.
-# A journal that is also its own pile mounts it this way, so the tools must operate on the SITE
-# — its pile.yml, its keys, its inbox — while living in the engine. Getting this wrong does not
-# error; it quietly reads the engine's own template pile.yml and acts on the wrong repository,
-# which is why every assertion below names WHICH repo it expects to have been touched.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 . bin/lib.sh
@@ -49,8 +45,7 @@ printf 'evidence\n' > "$site/thing.txt"
 ok "the site holds the inbox; the engine checkout is untouched"
 
 echo "[3] the recipient came from the SITE's keys, not the engine's"
-# The engine ships no keys/pile.age.pub, so a wrong resolution would have failed loudly here —
-# but assert the sealed key really is the site's, not merely that something worked.
+# The engine ships no keys/pile.age.pub, so a wrong resolution would have failed loudly here.
 kf="$(jq -r '.entries[0].key' "$site/inbox/manifest.json")"
 age -d -i "$work/id" "$site/inbox/$kf" >/dev/null 2>&1 || fail "site identity cannot open the site's block"
 ok "sealed to the site's recipient"

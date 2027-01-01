@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# A pile that holds a git repository never needs a squash. Seal the history as it grows: a base (a
-# bundle with no prerequisites), then each amendment as an incremental bundle. When holders should
-# stop carrying the old checkpoints, APPEND a new base. The latest material is the tail from the
-# newest base: reveal that tail, and a holder of only the tail verifies it against the signed chain,
-# rebuilds the repository exactly, and never needs a sealed block. Then the contrast: the same blocks
-# squashed (re-chained) break every seq-keyed thing, and nothing flags it.
-# Needs age, openssl, jq and git; the signature legs run where ssh-keygen exists.
+# A pile that holds a git repository never needs a squash.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 . bin/lib.sh

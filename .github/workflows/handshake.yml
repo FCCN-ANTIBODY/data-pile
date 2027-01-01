@@ -1,21 +1,6 @@
 name: "Federate · handshake"
 
-# A descendent of the constellation's registration paradigm, whose cleanest/canonical form
-# is the Tell's bin/register (a Tell registering with an Atlas). See "B. Registration validation
-# and idiom unification" in civic-node's OPEN-QUESTIONS.md.
-#
-# Owner-initiated registration with Tell. Opens a PR on tell.anecdote.channel adding
-# this pile's entry to _data/piles.yml — the consent signal. The entry tells Tell the
-# pile's age_recipient (so it can wrap each digest's ratchet seed for the owner) and the
-# chain location. When Tell accepts, it begins publishing the encrypted feed at
-# /piles/<id>/feed/* in its OWN served tree (plain static files); this pile PULLS it via ingest.yml.
-#
-# There is NO GitHub App and NO write grant to Tell. Trust runs the other way: the pile
-# pins Tell's published delivery-signer fingerprint (tell.anecdote.channel/keys/tell.fpr)
-# into pile.yml `signer` + keys/tell.signers, BY HAND, confirmed out-of-band / IRL.
-#
-# Cross-repo: needs a fine-grained PAT (TELL_PR_TOKEN) with Contents+PR write on
-# FCCN-ANTIBODY/tell.anecdote.channel. Without it, the job prints the entry to paste by hand.
+# A descendent of the constellation's registration paradigm, whose cleanest/canonical form is the Tell's bin/register.
 
 on:
   workflow_dispatch:

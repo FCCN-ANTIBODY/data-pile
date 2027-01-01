@@ -1,21 +1,6 @@
 name: "Maintain · provision"
 
-# Stand up a data-pile FOR SOMEONE ELSE — the rented interaction model (civic-node
-# OPEN-QUESTIONS §P "the gate"; docs/TENANCY.md; rework slice 3b, civic-node#59).
-#
-# The custody rules this workflow makes structural:
-#   - The owner mints their age identity ON THEIR OWN DEVICE (anecdote composer/age-mint.mjs)
-#     and hands over ONLY the recipient. There is no keygen input here on purpose —
-#     bin/pile-new hard-refuses --keygen with --provisioner — so this host CANNOT hold,
-#     or even briefly touch, what opens the tank.
-#   - The pile is stamped `provisioner: <this repo>` (the slice-6 attestation, minimal
-#     form), so anything talking to a managed pile can see it was managed, and by whom.
-#   - PILE_NEW_TOKEN is the CREATE credential (repo creation under the target owner).
-#     It is this provisioner's secret, capture-install-validate provisioned by hand —
-#     never the pile's, never the Tell's, never in a QR.
-#
-# After the run: the new pile's owner dispatches ITS handshake workflow (or pastes the
-# printed entry onto the Tell) and pins the Tell signer by hand — consent stays a gesture.
+# Stand up a data-pile FOR SOMEONE ELSE — the rented interaction model.
 
 on:
   workflow_dispatch:

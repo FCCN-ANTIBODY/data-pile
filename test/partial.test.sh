@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 # Partial verification — the KEY-LESS public path (bin/verify --partial, verifyFeed partial:true).
-# Deliberately needs only openssl + jq + sha256sum: a reader who holds a disclosed excerpt has no
-# identity, no age, and no secret of any kind, so the test that covers them must not need one
-# either. This is the one suite that runs on a box without `age`.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"; cd "$root"
 . bin/lib.sh
@@ -11,9 +8,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 ok()   { echo "  ok: $*"; }
 inbox="$work/inbox"; mkdir -p "$inbox"
 
-# bin/verify checks that a delivery INCLUDED each wrapped key, not what is inside it (only the
-# owner's identity can open one). So a placeholder .kage is a faithful stand-in here, and lets the
-# whole suite run without `age`.
+# bin/verify checks that a delivery INCLUDED each wrapped key.
 echo "[1] build a 6-block drop chain (placeholder .kage: verify checks presence, not content)"
 entries="[]"; prev="null"
 for i in 0 1 2 3 4 5; do
@@ -47,8 +42,7 @@ echo "[4] drop all but seq 0 and 3-4 — the disclosed-excerpt shape"
 for g in 000001 000002 000005; do rm -f "$inbox/$g.enc" "$inbox/$g.kage"; done
 
 echo "[5] verify WITHOUT --partial refuses, and says how to proceed"
-# NB: capture, then grep. Under `set -o pipefail` a pipeline from the (intentionally) failing
-# verify reports ITS exit status, which would mask the grep result.
+# NB: capture, then grep. Under `set -o pipefail` a pipeline from the (intentionally) failing verify reports…
 if vfy >/dev/null 2>&1; then fail "verify accepted a hole without --partial"; fi
 refusal="$(vfy 2>&1 || true)"
 case "$refusal" in *--partial*) ;; *) fail "refusal did not name the remedy: $refusal";; esac
@@ -72,8 +66,7 @@ ok "tamper in a held block detected"
 echo "[9] a broken chain is caught with NO blocks held at all"
 rm -f "$inbox"/*.enc "$inbox"/*.kage
 vfy --partial >/dev/null 2>&1 || fail "zero-held verify should still pass on a sound chain"
-# Break the chain AND recompute head.digest to match — otherwise the digest check fires first
-# and this never reaches the linkage check, passing without proving anything.
+# Break the chain AND recompute head.digest to match.
 jq '.entries[3].prev_hash = "sha256:deadbeef"' "$inbox/manifest.json" > "$work/m"
 nd="$(jq -cS '.entries' "$work/m" | tr -d '\n' | sha256sum | cut -d' ' -f1)"
 jq --arg d "$nd" '.head.digest = $d' "$work/m" > "$inbox/manifest.json"

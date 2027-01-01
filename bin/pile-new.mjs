@@ -1,29 +1,11 @@
 #!/usr/bin/env node
-// data-pile/bin/pile-new.mjs — the on-device port of bin/pile-new's PURE half (plan + fill). Stand up a new
-// data-pile without shell and without GitHub: mint the pile's identity ON THE DEVICE (age-keygen.mjs, the
-// age battery — no age-keygen binary, no host-side identity ever) and fill a checkout's pile.yml + keys/.
-// The networked `create` (gh api generate + gh secret) stays out of here on purpose — the offline origin
-// gets a host-agnostic checkout it hands to git-enough for ANY host (see the fork/copy/clone scenarios).
-//
-//   pile-new.mjs plan  --id ID --scope SCOPE (--recipient age1… | --keygen) [opts]
-//   pile-new.mjs fill  --dir PATH (same args; offline — writes pile.yml + keys/pile.age.pub)
-//
-// --keygen mints here and holds the identity to PILE_NEW_IDENTITY_OUT (default <dir>/.pile-identity),
-// never printed; the recipient (public) goes into pile.yml + keys/pile.age.pub. --provisioner is
-// INCOMPATIBLE with --keygen (a provisioner never touches an identity).
-//
-// fillPile() is the PURE, fs-free core of `fill`: a checkout on disk is one caller, the offline origin
-// (git-enough buildRepo over an in-memory file-set) is the other. Both get byte-identical bytes.
+// the on-device port of bin/pile-new's PURE half (plan + fill).
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mintAgeIdentity } from "./age-keygen.mjs";
 
-// Pure, fs-free core of fill. Given the template's pile.yml TEXT and the pile's parameters (recipient
-// REQUIRED — minting is the caller's job, being async and secret-bearing), return the filled pile.yml
-// text and the keys/pile.age.pub content. Same string transforms as the on-disk fill, so a pile stood up
-// from an in-memory file-set (offline origin) is byte-for-byte the one bash/the CLI writes to a checkout.
-// Idempotent: a second fill does not double-stamp the provisioner attestation.
+// Pure, fs-free core of fill. Given the template's pile.yml TEXT and the pile's parameters.
 export function fillPile(pileYaml, { id, scope, recipient, owner = "", name = "", sourceUrl = "", signer = "", provisioner = "" } = {}) {
   const nm = name || id;
   const repoSlug = (owner ? owner + "/" : "") + nm;
@@ -111,8 +93,7 @@ async function fill(a) {
   if (a.keygen) {
     const minted = await mintAgeIdentity();                       // ON-DEVICE — the age battery, no binary
     recip = minted.recipient;
-    // Hold the identity OUTSIDE the checkout (custody rule: the private identity never lands in the repo),
-    // mirroring bash's mktemp handoff. The offline origin moves it to its held-store; create installs a secret.
+    // Hold the identity OUTSIDE the checkout.
     const out = process.env.PILE_NEW_IDENTITY_OUT || join(mkdtempSync(join(tmpdir(), "pile-id-")), "identity.txt");
     writeFileSync(out, minted.identity + "\n", { mode: 0o600 });   // held, never printed
     log(`minted identity on-device -> held at ${out} (recipient ${recip.slice(0, 12)}...; identity never printed, never in the checkout)`);

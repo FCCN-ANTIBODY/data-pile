@@ -1,25 +1,5 @@
 #!/usr/bin/env bash
-# Reserve an ASK on a stood-up pile — the OTHER anchor a pile can wear. Where a poll is an anecdote
-# WITH prefab answers (a solicitation), an ask is an anecdote WITHOUT them: "here is a thing; do you
-# need this? citation required." It is the case bin/pile-poll's own invariant points at ("For an
-# unsolicited statement, use an anecdote, not a poll"). bin/pile-new stands up the tank; this attaches
-# the ask's SHOWN anchor to it: asks/<ask>.json carrying the object (to), the statement (text) and
-# guidance, with the QR slot RESERVED (qr:null) until signing.
-#
-#   pile-poll -> data-pile.poll-anchor/v1  (prefab options => a SOLICITATION; replies are answers)
-#   pile-ask  -> data-pile.ask-anchor/v1   (an object reference, NO options; replies are citations)
-#
-# This anchor is the SHOWN copy, NOT the governing rule. The governing constitution is OPEN ("citation
-# required": admits anything, auto-rejects nothing, keeps the vouch/origin stamp), authored on the Tell
-# at _data/constitutions/<pile>/<ask>.json; `governed_by` records where. bin/pile-ask.mjs is the lead
-# (offline origin, pure fs); both emit the same bytes. See docs/anchored-piles.md.
-#
-#   bin/pile-ask --dir PATH --ask ASK
-#                [--url URL]        the object being asked about (anecdote `to.url`)
-#                [--kind KIND]      object kind (default: url when --url given)
-#                [--text TEXT]      the unsolicited statement (anecdote body[0])
-#                [--guidance TEXT] [--round R] [--out PATH|-]
-#   An ask must point at SOMETHING: give --url or --text (or both). It carries NO prefab answers.
+# Reserve an ASK on a stood-up pile — the OTHER anchor a pile can wear.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/lib.sh"
@@ -62,8 +42,7 @@ else
   to_json="null"
 fi
 
-# The SHOWN anchor. `intent:"ask"` selects how replies read (citations, not answers); `qr:null` is the
-# reserved slot minted at signing; `shown:true` marks this the display copy, never the governing rule.
+# The SHOWN anchor. `intent:"ask"` selects how replies read (citations, not answers).
 if printf '%s' "$round" | grep -Eq '^[0-9]+$'; then round_json="$round"; else round_json="$(printf '%s' "$round" | jq -R .)"; fi
 anchor="$(jq -n \
   --arg pile "$pile" --arg ask "$ask" --argjson to "$to_json" --arg text "$text" \

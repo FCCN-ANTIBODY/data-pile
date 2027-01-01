@@ -1,20 +1,5 @@
 #!/usr/bin/env node
-// data-pile/bin/pile-poll.mjs — the on-device port of bin/pile-poll. Reserve a POLL on a stood-up pile
-// from the offline origin: no shell, no jq, no network — pure fs, the way pile-new.mjs ports pile-new's
-// pure half. "A poll is a data pile with the question attached" (tell.anecdote.channel/docs/
-// solicitation.md): pile-new.mjs fills the tank, this attaches the poll's SHOWN anchor to it —
-// polls/<poll>.json carrying what a respondent is shown (question, type, options, guidance), with the
-// QR slot RESERVED (qr:null) until signing. Minting the QR declares the poll shareable, so it is
-// deferred; git-enough pushes the checkout to any host once the offline origin is ready.
-//
-// The anchor is the SHOWN copy, NOT the governing rule. The Tell governs from its own registry
-// (_data/constitutions/<pile>/<poll>.json, authored by tell bin/poll); `governed_by` records where.
-// Layering is tell/docs/per-poll-registry.md — Layer 1 governs, the QR is Layer 2.
-//
-//   pile-poll.mjs --dir PATH --poll POLL --question Q
-//                 [--type multichoice|open]  default: multichoice if --opts given, else open
-//                 [--opts "A,B,C"]           the prefab answers — their PRESENCE makes it a solicitation
-//                 [--guidance TEXT] [--accept-writein] [--round R] [--out PATH|-]
+// the on-device port of bin/pile-poll.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 
@@ -69,8 +54,7 @@ if (!guidance) {
     : "An open answer; the judge decides what abides.";
 }
 
-// The SHOWN anchor. `governed_by` names where the RULE lives (the Tell); `qr:null` is the reserved slot
-// minted at signing. `shown:true` marks this the display copy, never the governing constitution.
+// The SHOWN anchor. `governed_by` names where the RULE lives (the Tell).
 const roundVal = /^[0-9]+$/.test(round) ? Number(round) : round;
 const anchor = {
   schema: "data-pile.poll-anchor/v1", pile, poll, shown: true,

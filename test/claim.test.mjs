@@ -1,6 +1,4 @@
-// The claim — "crack the glowstick". Two things are worth proving mechanically: that an unclaimed
-// pile genuinely cannot hold anything (inert by absence, not by policy), and that the artifact
-// leaving the claimant's device cannot contain the identity. Run: node test/claim.test.mjs
+// The claim — "crack the glowstick".
 import { execFileSync } from "node:child_process";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,8 +22,7 @@ ok("targets the repo's issue form", r.url.startsWith("https://github.com/acme/ta
 ok("falls back to plain text with no repo", claimRequest({ recipient: REC }).url.startsWith("data:text/plain"));
 
 console.log("the identity structurally cannot leave");
-// A real minted pair: the identity is not an accepted input, so passing it must be REFUSED
-// rather than silently ignored — a caller who confuses the halves needs to be told.
+// A real minted pair: the identity is not an accepted input.
 const pair = await mintAgeIdentity();
 ok("a freshly minted recipient is accepted", !!claimRequest({ recipient: pair.recipient }).body.includes(pair.recipient));
 let threw = false;
